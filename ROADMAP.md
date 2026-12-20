@@ -6,11 +6,11 @@
 > Mettre à jour les cases à chaque étape terminée.
 
 ## 1. Concept
-- [ ] Valider le genre : gestion / construction de royaume sur carte isométrique, au tour par tour ou temps réel doux
-- [ ] Définir la boucle de jeu (poser une tuile/bâtiment → produire → échanger → agrandir)
-- [ ] Définir les ressources (bois, blé, pierre, eau, or…) et leurs liens avec le thème rivière/moulin
-- [ ] Définir les conditions de victoire / progression (village → bourg → royaume)
-- [ ] Rédiger un mini document de design (1 page)
+- [x] Valider le genre : gestion / construction de royaume sur carte isométrique, au tour par tour ou temps réel doux
+- [x] Définir la boucle de jeu (poser une tuile/bâtiment → produire → échanger → agrandir)
+- [x] Définir les ressources (bois, blé, pierre, eau, or…) et leurs liens avec le thème rivière/moulin
+- [x] Définir les conditions de victoire / progression (village → bourg → royaume)
+- [x] Rédiger un mini document de design (1 page)
 
 ## 2. Direction artistique
 - [ ] Palette et style (d'après le GIF et l'emblème)
