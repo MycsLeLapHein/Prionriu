@@ -78,3 +78,13 @@ Références : `art/nature_src/arbres_planche.jpg`, `art/nature_src/rochers_plan
 23. **Herbe de printemps et d'automne** (réf. tuiles_planche.png) : « Grass tile sheet, same grid: spring grass (fresh light green with daisies) ×3, autumn grass (ochre and orange with fallen leaves) ×3, same diamond shape, seamless. »
 
 Intégration : déposer les planches dans `art/saisons/`, découper en sprites `assets/<catégorie>/<nom>_<saison>.png` (hiver, automne, printemps) ; le code remplacera alors la teinte automatique saison par saison.
+
+## Prompts bâtiments saisonniers
+Bâtiments concernés : maison, ferme, moulin à eau, pêcheur, scierie, carrière, marché, entrepôt. Référence : les sprites actuels de `assets/batiments/` (joindre la planche ou les 3-4 sprites concernés). Même préfixe de style, fond #00FF00, **même silhouette, même taille et même point d'ancrage que l'original** (pour remplacer sans toucher au code). Ordre de priorité : 24 → 25 → 26 → 27.
+
+24. **Bâtiments d'hiver** : « Redraw these exact buildings (same shapes, same size, same positions in the grid) in WINTER: thick snow on the roofs, icicles on the eaves, snow piled around the walls, smoke rising from chimneys, warm lit windows, mill wheel partly frozen with ice, fisherman's jetty and boat covered with snow, frost on the wood, log piles under snow. Cool blue shadows, orange tiles visible only at the roof edges. »
+25. **Bâtiments de nuit (fenêtres éclairées)** : « Redraw these exact buildings (same shapes, size and positions) at NIGHT: windows and doors glowing warm orange-yellow (#F2C230), a lantern by the door, small warm light halo on the ground, walls and roofs slightly darker and bluish, chimney smoke. Transparent glow only close to the building, no dark background. » (Variante optionnelle : fournir seulement les calques de lumière sur fond #00FF00, à superposer au sprite normal.)
+26. **Bâtiments d'automne** : « Same buildings, same silhouettes, in AUTUMN: roofs with a few fallen orange and red leaves, ivy turning red on the walls, pumpkins, hay bales and stacked firewood near the doors, wheat sheaves at the farm, orange leaves floating by the mill. »
+27. **Bâtiments de printemps** : « Same buildings, same silhouettes, in SPRING: moss-green roof edges, flower boxes at the windows, climbing roses and blossoms on the walls, small flowers and fresh grass at the base, vegetable plot sprouting at the farm, clear fast water at the mill. »
+
+Été : sprites actuels. Intégration : `assets/batiments/<nom>_hiver.png`, `_nuit.png`, `_automne.png`, `_printemps.png`.
