@@ -57,7 +57,7 @@
   <div id="res" class="pan"></div>
   <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
     
-    <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bcom" style="display:none">🐎 Commerce</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
+    <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bcom" style="display:none">🐎 Commerce</button><button id="bson" title="Sons et musique (M)">🔊</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
 <div id="side" class="pan"></div>
 <div id="market" class="pan"></div>
@@ -354,7 +354,7 @@ function ameliorer(i,j){ const c=cell(i,j); if(!c||!c.b||!ameliorable(c.b)) retu
   if(!G.q.tout&&Math.floor(G.pop)<LV_POP[n+1]){ toast("Il faut "+LV_POP[n+1]+" habitants pour passer au niveau "+(n+1)); return; }
   const cout=coutAmelio(c.b,n+1); if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return; }
   payer(cout); c.lv=n+1; G.bld=G.bld.filter(b=>!(b.i===i&&b.j===j)); G.bld.push({i,j,t:c.b,f:c.flip?1:0,n:c.lv});
-  toast(BLD[c.b].nom+" niveau "+c.lv); tickQuetes(); sauver(); refreshUI(); majSide(); }
+  sfx("ameliore"); toast(BLD[c.b].nom+" niveau "+c.lv); tickQuetes(); sauver(); refreshUI(); majSide(); }
 const autourEau=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&isWater(o)&&o.k!=="pont"; });
 const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&(o.road||o.k==="pont"); });
 function multi(i,j){ return 1+(autourEau(i,j)?.25:0)+(autourRoute(i,j)?.25:0); }
@@ -388,7 +388,7 @@ function construire(type,i,j){
   const r=raisonRefus(type,i,j); if(r){ toast(r); return false; }
   const cout=coutDe(type);
   if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return false; }
-  payer(cout);
+  payer(cout); sfx("pose");
   const c=map[j][i];
   if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; c.flip=orientationAuto(type,i,j); rotPref=null; if(LIEN.has(type)) raccorder(i,j); }
   tickQuetes(); sauver(); refreshUI(); return true;
@@ -533,6 +533,42 @@ $("bnew").onclick=()=>{
 };
 
 
+
+// ---------- Sons et musique (Web Audio, 100 % généré par code : aucun fichier) ----------
+// Ambiance selon la saison et l'heure : ruisseau, vent, oiseaux (printemps/été de jour), grillons (été, nuit), luth doux ; petits bruitages. Bouton 🔊 / touche M ; choix mémorisé.
+const AU={on:localStorage.getItem("prionriu_son")!=="0",ctx:null,m:null,ruis:null,vent:null,t:0};
+function auInit(){ if(AU.ctx||!(window.AudioContext||window.webkitAudioContext)) return; try{
+  const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)(); AU.m=c.createGain(); AU.m.gain.value=AU.on?.6:0; AU.m.connect(c.destination);
+  const buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=buf.getChannelData(0); let b0=0; for(let i=0;i<d.length;i++){ b0=.97*b0+.03*(Math.random()*2-1); d[i]=b0*5; }   // bruit rose-brun
+  const boucle=(type,f,q,gain)=>{ const s=c.createBufferSource(); s.buffer=buf; s.loop=true; const fl=c.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=c.createGain(); g.gain.value=gain; s.connect(fl); fl.connect(g); g.connect(AU.m); s.start(); return g; };
+  AU.ruis=boucle("bandpass",700,.6,.0); AU.vent=boucle("lowpass",320,.5,.0);
+  const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=.13; lg.gain.value=.025; lfo.connect(lg); lg.connect(AU.vent.gain); lfo.start();
+  auPlan(); setInterval(auMaj,2000); auMaj(); }catch(e){ console.warn("audio",e); } }
+function auNote(f,t0,dur,vol,type){ const c=AU.ctx, o=c.createOscillator(), g=c.createGain(); o.type=type||"triangle"; o.frequency.value=f; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.015); g.gain.exponentialRampToValueAtTime(.0001,t0+dur); o.connect(g); g.connect(AU.m); o.start(t0); o.stop(t0+dur+.05); }
+function auMaj(){ if(!AU.ctx||!AU.on) return; const s=saison(), h=heure(), t=AU.ctx.currentTime;
+  const eau=G&&G.bld&&G.bld.some(b=>BLD[b.t].eau)?1:.55, gel=s===3?.35:1;
+  AU.ruis.gain.setTargetAtTime(.05*eau*gel,t,1.5); AU.vent.gain.setTargetAtTime([.02,.015,.03,.06][s],t,2); }
+function auChant(){ if(!AU.ctx||!AU.on||document.hidden) return; const s=saison(), h=heure(), c=AU.ctx, t=c.currentTime+.05, jour=h>6&&h<20;
+  if(jour&&s<2&&Math.random()<.8){ const n=2+Math.floor(Math.random()*4), f0=2400+Math.random()*1800; for(let k=0;k<n;k++){ const o=c.createOscillator(), g=c.createGain(), ts=t+k*.13; o.type="sine"; o.frequency.setValueAtTime(f0,ts); o.frequency.exponentialRampToValueAtTime(f0*(Math.random()<.5?1.3:.8),ts+.08);
+      g.gain.setValueAtTime(0,ts); g.gain.linearRampToValueAtTime(.025,ts+.01); g.gain.exponentialRampToValueAtTime(.0001,ts+.1); o.connect(g); g.connect(AU.m); o.start(ts); o.stop(ts+.12); } }
+  else if(!jour&&s===1){ for(let k=0;k<6;k++) auNote(4300,t+k*.09,.05,.012,"sine"); } }
+const GAMME=[0,2,3,5,7,9,10,12];   // mode dorien (ambiance médiévale)
+function auLuth(){ if(!AU.ctx||!AU.on||document.hidden) return; const t=AU.ctx.currentTime+.05, base=146.83;   // ré
+  const n=1+Math.floor(Math.random()*3); let i=Math.floor(Math.random()*GAMME.length);
+  for(let k=0;k<n;k++){ i=Math.max(0,Math.min(GAMME.length-1,i+Math.floor(Math.random()*5)-2)); auNote(base*Math.pow(2,GAMME[i]/12),t+k*.42,2.2,.045); }
+  if(Math.random()<.35) auNote(base/2,t,3.2,.03,"sine"); }
+function auPlan(){ const rec=(f,min,max)=>{ f(); setTimeout(()=>rec(f,min,max),min+Math.random()*(max-min)); }; rec(auChant,3000,9000); rec(auLuth,6000,14000); }
+function sfx(n){ if(!AU.ctx||!AU.on) return; const c=AU.ctx, t=c.currentTime+.01;
+  if(n==="pose"){ auNote(180,t,.12,.12,"square"); auNote(120,t+.07,.14,.1,"square"); }
+  else if(n==="ameliore"){ [392,494,587,784].forEach((f,k)=>auNote(f,t+k*.08,.4,.08)); }
+  else if(n==="quete"){ [523,659,784].forEach((f,k)=>auNote(f,t+k*.12,.6,.09)); }
+  else if(n==="refus"){ auNote(110,t,.18,.1,"sawtooth"); } }
+function auBascule(v){ AU.on=v===undefined?!AU.on:v; localStorage.setItem("prionriu_son",AU.on?"1":"0"); $("bson").textContent=AU.on?"🔊":"🔇"; if(AU.on){ auInit(); if(AU.ctx){ AU.ctx.resume(); AU.m.gain.setTargetAtTime(.6,AU.ctx.currentTime,.2); auMaj(); } } else if(AU.ctx) AU.m.gain.setTargetAtTime(0,AU.ctx.currentTime,.1); }
+$("bson").textContent=AU.on?"🔊":"🔇"; $("bson").onclick=()=>auBascule();
+addEventListener("pointerdown",()=>{ if(AU.on){ auInit(); if(AU.ctx&&AU.ctx.state==="suspended") AU.ctx.resume(); } },{passive:true});
+addEventListener("keydown",e=>{ if(e.key==="m"||e.key==="M"){ auBascule(); } else if(AU.on){ auInit(); } });
+document.addEventListener("visibilitychange",()=>{ if(AU.ctx) document.hidden?AU.ctx.suspend():(AU.on&&AU.ctx.resume()); });
+
 // ---------- Quêtes ----------
 // cond : {b:type,n} bâtiments posés · {routes:n} chemins tracés · {pop:n} habitants · {res:clé,n} stock atteint
 // rec : {res:{...} ressources, cap:+plafond de stock, unl:[bâtiments débloqués]} · req : quêtes à avoir récupérées avant
@@ -582,7 +618,7 @@ function tickQuetes(){
   majQuetes();
 }
 let nqT=0;
-function notifQuete(q){ const e=$("qnotif"); e.innerHTML=`📜 Quête accomplie : <b>${q.t}</b><br><small>Clique ici pour récupérer ta récompense</small>`; e.classList.add("on"); clearTimeout(nqT); nqT=setTimeout(()=>e.classList.remove("on"),7000); }
+function notifQuete(q){ sfx("quete"); const e=$("qnotif"); e.innerHTML=`📜 Quête accomplie : <b>${q.t}</b><br><small>Clique ici pour récupérer ta récompense</small>`; e.classList.add("on"); clearTimeout(nqT); nqT=setTimeout(()=>e.classList.remove("on"),7000); }
 $("qnotif").onclick=()=>{ $("qnotif").classList.remove("on"); ouvrirQuetes(true); };
 function recHTML(r){ const p=[]; if(r.res) p.push(Object.entries(r.res).map(([k,v])=>`${v}${ic(k)}`).join(" ")); if(r.cap) p.push(`+${r.cap} de stock max`);
   if(r.unl) p.push("Débloque : "+r.unl.map(t=>BLD[t].nom).join(", ")); return p.join(" · "); }

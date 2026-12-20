@@ -46,7 +46,7 @@
 - [ ] Progression village → royaume
 
 ## 6. Finition
-- [ ] Sons et musique
+- [x] Sons et musique (v1, générés par code)
 - [ ] Écran titre, tutoriel, options
 - [ ] Équilibrage et tests
 - [ ] Compatibilité mobile
