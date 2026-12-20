@@ -5,10 +5,10 @@ arr=key_flood(im,True)
 # recolor : brun -> gris chaud clair, en gardant le contour sombre
 rgb=arr[...,:3].astype(float); L=(rgb*[.3,.59,.11]).sum(2)
 t=np.clip((L-35)/(175-35),0,1)[...,None]
-dark=np.array([58,52,48.]); light=np.array([236,232,224.])
+dark=np.array([128,124,122.]); light=np.array([246,244,240.])
 arr[...,:3]=(dark+(light-dark)*t).astype(np.uint8)
 out='/home/user/prionriu/assets/vie'
-for name,row,HH in [('fumee',0,140),('fumee1',3,95),('fumee2',4,140)]:
+for name,row,HH in [('fumee',0,140),('fumee1',4,140)]:
     cells=[arr[row*ch:(row+1)*ch,k*cw:(k+1)*cw] for k in range(8)]
     # boîte englobante commune (base ancrée en bas, centre = milieu de la boîte)
     ys=[];xs=[]
