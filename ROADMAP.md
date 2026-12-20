@@ -13,19 +13,19 @@
 - [x] Rédiger un mini document de design (1 page)
 
 ## 2. Direction artistique
-- [ ] Palette et style (d'après le GIF et l'emblème)
-- [ ] Retravailler l'emblème du royaume (logo + écran titre)
-- [ ] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI)
-- [ ] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style
-- [ ] Générer et trier les premiers assets
-- [ ] Détourage / découpe en sprites, dossier `assets/`
+- [x] Palette et style (d'après le GIF et l'emblème) — voir ART.md
+- [x] Retravailler l'emblème du royaume (logo) — assets/ui/embleme.png
+- [x] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI) — ART.md
+- [x] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style — ART.md
+- [x] Générer et trier les premiers assets (emblème, terrain, rivière, bâtiments, icônes, UI, fond d'écran titre)
+- [x] Détourage / découpe en sprites, dossier `assets/`
 
 ## 3. Prototype technique
-- [ ] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
-- [ ] Rendu d'une carte isométrique (grille de losanges)
-- [ ] Caméra : déplacement, zoom
-- [ ] Sélection de tuile (souris / tactile)
-- [ ] Carte de test avec terrain, rivière, forêt, montagne
+- [x] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
+- [x] Rendu d'une carte isométrique (grille de losanges)
+- [x] Caméra : déplacement, zoom
+- [x] Sélection de tuile (souris / tactile)
+- [x] Carte de test avec terrain, rivière, chemins, pont (forêt/montagne : à ajouter quand les sprites existeront)
 - [ ] Publication via GitHub Pages (jeu jouable en ligne)
 
 ## 4. Gameplay de base
