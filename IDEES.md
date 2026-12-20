@@ -94,3 +94,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — sprites saisonniers branchés (assets/saisons/, tools/decoupe_saisons.py) ; teinte automatique en secours.*
 
 *Journal : 2026-12-20 — bâtiments saisonniers (hiver/automne/printemps) et de nuit (fenêtres allumées) branchés ; château, chapelle, tour, puits, moulin à vent prêts pour plus tard.*
+
+*Journal : 2026-12-20 — saisons météorologiques (hiver = déc.–fév.), plafond de stock 500 (+300 par entrepôt, `G.capBonus` pour les quêtes), sentier de raccordement bâtiment → chemin, moulin/pêcheur retournés vers l'eau voisine.*
