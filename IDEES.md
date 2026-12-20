@@ -132,3 +132,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 (nuit) — niveaux de bâtiments : bouton Améliorer (production ×1/×1,5/×2, maison +2 logements, entrepôt +150), niv. 2 dès 15 habitants, niv. 3 dès 30, pastille « II/III » sur la carte, 2 quêtes (Un bâtiment amélioré, Maître bâtisseur), sauvegardes anciennes compatibles. Fin des 404 des sprites de vie.*
 
 *Journal : 2026-12-20 (nuit) — sons et musique générés par code (Web Audio) : ruisseau, vent selon la saison, oiseaux de jour (printemps/été), grillons (été, nuit), luth doux en mode dorien, bruitages (pose, amélioration, quête). Bouton 🔊 et touche M, choix mémorisé.*
+
+*Journal : 2026-12-20 (nuit) — mobile : journal des quêtes placé sous l'en-tête sur petit écran ; astuce de contrôles affichée une seule fois au premier lancement. Reste à faire (finition) : écran titre en jeu, tutoriel guidé, équilibrage.*

@@ -48,7 +48,7 @@
   #qnotif{position:fixed;left:50%;top:104px;transform:translate(-50%,-20px);background:#3a2a10;border:2px solid #F2C230;border-radius:8px;padding:8px 18px;font-size:15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;box-shadow:0 4px 14px #000b;text-align:center}
   #qnotif.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
   .b.lock{opacity:.5} .b.lock img{filter:grayscale(1)}
-  @media(max-width:700px){#build{right:8px;bottom:56px}#tools{right:8px;bottom:8px;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;left:8px}#tools .tr{flex:0 0 auto}#tools .b{flex:1 1 auto;padding:2px 6px}#tools .b img{height:18px;width:18px}#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:200px}#side{top:auto;bottom:190px;left:8px;width:200px}.b{width:80px}}
+  @media(max-width:700px){#quetes{top:185px;right:3vw}#build{right:8px;bottom:56px}#tools{right:8px;bottom:8px;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;left:8px}#tools .tr{flex:0 0 auto}#tools .b{flex:1 1 auto;padding:2px 6px}#tools .b img{height:18px;width:18px}#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:200px}#side{top:auto;bottom:190px;left:8px;width:200px}.b{width:80px}}
 </style>
 </head>
 <body>
@@ -1108,6 +1108,7 @@ Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
   const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
   resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
   $("load").remove(); tickQuetes(); refreshUI(); if(!Object.keys(G.q.claimed).length&&!G.q.tout) ouvrirQuetes(true); chargeVie(); requestAnimationFrame(frame);
+  if(!localStorage.getItem("prionriu_aide")){ localStorage.setItem("prionriu_aide","1"); setTimeout(()=>toast("Glisse pour déplacer la carte, molette ou pincement pour zoomer · M : son"),1500); }
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
 </script>
 </body>
