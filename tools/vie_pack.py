@@ -52,11 +52,11 @@ def cutplank(c):
     for y in range(c.shape[0]):
         if cnt[y]>250 and y>c.shape[0]*.6: c[y:,:,3]=0; break
     return c
-def key_flood(im):
+def key_flood(im,toutes=False):
     a=np.asarray(im.convert('RGB')).astype(int); r,g,b=a[...,0],a[...,1],a[...,2]
     gr=g-np.maximum(r,b); like=(g>165)&(gr>70)
     lab,n=ndimage.label(like); edge=set(lab[0,:])|set(lab[-1,:])|set(lab[:,0])|set(lab[:,-1]); edge.discard(0)
-    bg=np.isin(lab,list(edge)); near=ndimage.binary_dilation(bg,iterations=2)&~bg
+    bg=np.isin(lab,list(edge))|(like if toutes else False); near=ndimage.binary_dilation(bg,iterations=2)&~bg
     alpha=np.where(bg,0,255).astype(np.uint8)
     fr=near&(gr>20); g2=np.where(fr,np.maximum(r,b),g)
     return np.dstack([r,g2,b,alpha]).astype(np.uint8)

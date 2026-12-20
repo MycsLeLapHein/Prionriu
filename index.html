@@ -847,7 +847,7 @@ function dessinEntite(e,X,Y){
     return; }
   if(e.k!=="vil"&&VIMG[{canard:"canard",lapin:"lapin",renard:"renard"}[e.k]]&&VIMG[e.k].length){ const hop=(e.k==="lapin"&&e.mv)?Math.abs(Math.sin(e.ph*.5))*8:0, fr=e.k==="canard"?Math.floor(e.ph*1.5)%4:!e.mv?0:e.k==="lapin"?Math.min(3,Math.floor((1-Math.hypot(e.ti-e.i,e.tj-e.j)/(e.sd||1))*4)):Math.floor(e.ph*.5)%4;
     if(e.k!=="canard") ombre(X,Y,p.x,p.y,e.k==="renard"?10:7);
-    if(sprVie(e.k,e,fr,0,p.x,p.y-hop+(e.k==="canard"?Math.sin(e.ph)*1.2:0),s,X,Y)) return; }
+    if(sprVie(e.k,e,fr,0,p.x,p.y-hop*(e.k==="lapin"?.4:1)+(e.k==="canard"?Math.sin(e.ph)*1.2:0),s,X,Y)) return; }
   if(e.k==="vil"){ const U=4, l=e.mv?Math.sin(e.ph)>0:false, bob=e.mv?-Math.abs(Math.sin(e.ph))*1.2:0, cx=p.x, cy=p.y+bob;
     ombre(X,Y,p.x,p.y,10);
     if(e.charge){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,cx,cy,s,U,-3.6,-10,1.4,6,c); else rc(X,Y,cx,cy,s,U,-3.8,-8.5,2.6,3.6,c); }
