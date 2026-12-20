@@ -158,5 +158,16 @@ for sai in ("hiver","nuit","automne","printemps"):
     if sai!="hiver": 
         bat_comp(sai,f"batiments_{sai}_moulin_pecheur.jpg",["moulin_eau","pecheur"],"row",dil=2)
         bat_comp(sai,f"batiments_{sai}_maisons.jpg",MAIS,"row",dil=2)
+
+def chemin_plein(saison,feuille,variantes):
+    """Tuiles de chemin 100 % terre (raccord porte -> route) : 3 variantes, ramenées à 252x144."""
+    im=cle(Image.open(os.path.join(SRC,feuille)).convert("RGB")); b=composantes(im,2); b.sort(key=lambda t:t[0])
+    global LAB
+    for n,v in enumerate(variantes,1):
+        bb=b[v]; own=im.copy(); a=np.asarray(own).copy(); a[LAB!=bb[5],3]=0; own=Image.fromarray(a,"RGBA")
+        s=rogner(own.crop((max(bb[0],0),max(bb[1],0),min(bb[2],im.width),min(bb[3],im.height)))).resize((TW,144),Image.NEAREST)
+        sauver(saison,f"chemin_plein{n}",s,"sol")
+for sai,f,var in [("ete","chemin_plein_ete.jpg",[0,1,2]),("hiver","chemin_plein_hiver.jpg",[0,1,0]),("printemps","chemin_plein_printemps.jpg",[0,1,0]),("automne","chemin_plein_automne.jpg",[0,1,2])]:
+    chemin_plein(sai,f,var)
 json.dump(MAN,open(os.path.join(OUT,"manifest.json"),"w"),separators=(",",":"))
 print({k:len(v) for k,v in MAN.items()})
