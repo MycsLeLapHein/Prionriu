@@ -24,9 +24,13 @@ Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé
 Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
 Durée d'un jour en temps réel, 3 options :
 
-- **A. Rapide** : 1 jour = 20 s → 1 saison ≈ 10 min, année ≈ 40 min. Dynamique, mais on subit vite les saisons.
-- **B. Moyen (recommandé)** : 1 jour = 1 min, saison = 30 jours ≈ 30 min, année ≈ 2 h. Assez de temps pour jouer une saison, assez court pour voir l'année tourner.
-- **C. Lent** : 1 jour = 4 min → année ≈ 6 h. Contemplatif, adapté à une longue campagne.
+- **A. Rapide** : 1 jour = 20 s → année ≈ 40 min. Trop rapide pour un joueur assidu.
+- **B. Moyen** : 1 jour = 1 min → année ≈ 2 h.
+- **C. Lent** : 1 jour = 4 min → année ≈ 6 h.
+- **D. Longue durée (idée de Mycs)** : une année de jeu ≈ 1 mois et demi réel (≈ 1 jour de jeu par heure réelle, le temps avance même jeu fermé). Campagne très longue.
+- **E. Calendrier réel (idée de Mycs)** : la saison et la date du jeu = celles du vrai monde (Noël en jeu = vrai Noël, neige l'hiver réel). Plus immersif, fêtes aux vraies dates ; cadence lente imposée, donc il faut un jeu très long (beaucoup de contenu) et des moyens d'occuper les joueurs assidus (construction, quêtes, commerce) sans dépendre des saisons.
+
+Recommandation : **E** (ou **D** si on veut aussi voir les 4 saisons plus vite), à condition de décorréler le rythme du jeu du calendrier : production/construction en temps de jeu normal, le calendrier ne change que le décor, les fêtes et des bonus saisonniers. Variante : option « avancer le temps » désactivable pour tester.
 
 Affichage : date en haut (« 12 Messidor, An 3 ») + icône de saison + horloge soleil/lune. Pause = temps arrêté (cohérent avec le « temps réel doux »). Option : bouton vitesse x1 / x2 / x4.
 Nuit : assombrissement + fenêtres allumées ; pas de pénalité au début (juste ambiance).
