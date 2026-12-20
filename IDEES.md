@@ -120,3 +120,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — saisons météorologiques (hiver = déc.–fév.), plafond de stock 500 (+300 par entrepôt, `G.capBonus` pour les quêtes), sentier de raccordement bâtiment → chemin, moulin/pêcheur retournés vers l'eau voisine.*
 
 *Journal : 2026-12-20 — château niveau 1 dès le départ (2×2, évolutif), 13 quêtes en chaîne avec récompenses et déblocage des bâtiments, journal de quêtes.*
+
+*Journal : 2026-12-20 — commerce v1 : village voisin Gué-Clair (données dans `VILLAGES`), comptoir (sprite provisoire = entrepôt, à illustrer), caravanes à contrats, relation par niveaux, chemin au comptoir = voyage −33 %, 4 nouvelles quêtes (comptoir, caravane, amitié, négociant). À étudier : d'autres villages, carte du royaume, sprite de village voisin.*

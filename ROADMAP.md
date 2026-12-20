@@ -32,7 +32,7 @@
 - [x] Construire un bâtiment sur une tuile
 - [x] Ressources et production (champs, moulin sur rivière, scierie…)
 - [x] Interface : barre de ressources, menu de construction
-- [x] Routes (+25 % de production) et échange au marché (commerce entre villages : à venir)
+- [x] Routes (+25 % de production) et échange au marché
 - [x] Cycle de jeu (tours ou temps) et sauvegarde locale
 
 ## 5. Contenu
@@ -41,6 +41,7 @@
 - [ ] Plusieurs types de bâtiments et d'unités/habitants
 - [x] Quêtes de départ (13 quêtes en chaîne, récompenses, déblocage des bâtiments) et château niveau 1 présent dès le début
 - [ ] Événements, autres quêtes (saisonnières, eau, royaume)
+- [x] 2e village (Gué-Clair) et commerce : comptoir, caravanes, contrats, relation niveaux 1-4, 4 quêtes (v1, sprite du comptoir provisoire = entrepôt)
 - [ ] Progression village → royaume
 
 ## 6. Finition
