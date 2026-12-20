@@ -36,8 +36,7 @@
 <div id="top">
   <div id="res" class="pan"></div>
   <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
-    <button id="bsaison" title="Debug : forcer la saison">🧪 Saison</button><button id="bheure" title="Debug : forcer l'heure">🧪 Heure</button>
-    <button id="bpause" title="Pause (Espace)">⏸</button><button id="b1" title="Vitesse 1">▶</button><button id="b2" title="Vitesse 2">⏩</button><button id="b4" title="Vitesse 4">⏩⏩</button>
+    <button id="bpause" title="Pause (Espace)">⏸</button><button id="b1" title="Vitesse 1">▶</button>
     <button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
 <div id="side" class="pan"></div>
@@ -187,7 +186,7 @@ function neuf(){
 }
 function nouvellePartie(){ const seed=Math.floor(Math.random()*99998)+1; buildMap(seed); appliquer(neuf()); }
 function appliquer(g){
-  G=g;
+  G=g; if(G.speed>1) G.speed=1;   // plus d'avance rapide pour l'instant
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].b=null;
   if(g.roads){ // routes sauvegardées : on remplace les routes par défaut
     for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].road=false;
@@ -274,7 +273,6 @@ function majCalendrier(){
   const dh=dbgHeure!==null?" (heure forcée "+Math.floor(dbgHeure)+" h)":"";
   $("jour").textContent=`${txt} · ${hh} ${nuit?"🌙":"☀️"} · ${SAISONS[s].e} ${SAISONS[s].n}${dbgSaison!==null?" (forcé)":""}${dh}`;
   $("jour").title="Calendrier réel : saison et heure suivent la vraie date. Effets : blé et moulins selon la saison.";
-  $("bsaison").classList.toggle("on",dbgSaison!==null); $("bheure").classList.toggle("on",dbgHeure!==null);
 }
 // particules (neige, feuilles, pétales) en coordonnées écran normalisées
 const parts=[]; for(let n=0;n<80;n++) parts.push({x:Math.random(),y:Math.random(),v:.04+Math.random()*.08,d:(Math.random()-.5)*.03,ph:Math.random()*6.28,r:1+Math.random()*2,o:Math.random()});
@@ -382,8 +380,8 @@ function majRes(){
   $("res").innerHTML=cells+`<span class="r" title="Habitants / logements">${ic("habitant")}${Math.floor(G.pop)}/${pcap}${starving?' <small class="neg">famine !</small>':""}</span>`;
   const p=Math.floor(G.pop); $("rang").textContent=p>=100?"Royaume":p>=30?"Bourg":"Village";
   majCalendrier();
-  ["bpause","b1","b2","b4"].forEach(id=>$(id).classList.remove("on"));
-  $(G.speed===0?"bpause":G.speed===1?"b1":G.speed===2?"b2":"b4").classList.add("on");
+  ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
+  $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
   document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer") e.querySelector(".c").innerHTML=coutHTML(coutDe(t)); });
 }
@@ -432,11 +430,9 @@ function echange(k,q){
   sauver(); refreshUI();
 }
 function refreshUI(){ majRes(); majSide(); majMarche(); }
-$("bpause").onclick=()=>setSpeed(0); $("b1").onclick=()=>setSpeed(1); $("b2").onclick=()=>setSpeed(2); $("b4").onclick=()=>setSpeed(4);
+$("bpause").onclick=()=>setSpeed(0); $("b1").onclick=()=>setSpeed(1); 
 function setSpeed(s){ G.speed=s; refreshUI(); sauver(); }
 $("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; majMarche(); };
-$("bsaison").onclick=()=>{ dbgSaison=dbgSaison===null?0:dbgSaison>=3?null:dbgSaison+1; refreshUI(); toast(dbgSaison===null?"Saison réelle : "+SAISONS[saison()].n:"Saison forcée : "+SAISONS[dbgSaison].n); };
-$("bheure").onclick=()=>{ const L=[null,12,6.5,18.5,22,3]; dbgHeure=L[(L.indexOf(dbgHeure)+1)%L.length]; refreshUI(); toast(dbgHeure===null?"Heure réelle":"Heure forcée : "+dbgHeure+" h"); };
 let nouvT=0;
 $("bnew").onclick=()=>{
   if(!nouvT){ $("bnew").textContent="Sûr ? Re-clique"; nouvT=setTimeout(()=>{nouvT=0;$("bnew").textContent="Nouvelle partie";},3000); return; }
