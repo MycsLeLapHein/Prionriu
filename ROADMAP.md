@@ -13,12 +13,12 @@
 - [x] Rédiger un mini document de design (1 page)
 
 ## 2. Direction artistique
-- [ ] Palette et style (d'après le GIF et l'emblème)
-- [ ] Retravailler l'emblème du royaume (logo + écran titre)
-- [ ] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI)
-- [ ] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style
-- [ ] Générer et trier les premiers assets
-- [ ] Détourage / découpe en sprites, dossier `assets/`
+- [x] Palette et style (d'après le GIF et l'emblème) — voir ART.md
+- [x] Retravailler l'emblème du royaume (logo) — assets/ui/embleme.png
+- [x] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI) — ART.md
+- [x] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style — ART.md
+- [x] Générer et trier les premiers assets (emblème, terrain, rivière, bâtiments, icônes, UI, fond d'écran titre)
+- [x] Détourage / découpe en sprites, dossier `assets/`
 
 ## 3. Prototype technique
 - [ ] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
