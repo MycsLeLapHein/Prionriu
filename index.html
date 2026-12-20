@@ -226,7 +226,7 @@ function appliquer(g){
   // un bâtiment ou un chemin d'une ancienne sauvegarde sur le château : retiré (bâtiment remboursé)
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
   g.bld=g.bld.filter(b=>{ if(inMap(b.i,b.j)&&map[b.j][b.i].cst){ if(BLD[b.t]) for(const k in BLD[b.t].cout) g.res[k]=(g.res[k]||0)+BLD[b.t].cout[k]; return false; } return true; });
-  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]) map[b.j][b.i].b=b.t; });
+  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; } });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
   raccorderTout();
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.cst||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
@@ -235,8 +235,8 @@ function sauver(){
   try{
     const roads=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].road) roads.push([i,j]);
     G.roads=roads; G.plein=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].plein) G.plein.push([i,j]); G.nat=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].nat) G.nat.push([i,j,map[j][i].nat]);
-    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b});
-    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t});
+    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b,f:map[j][i].flip?1:0});
+    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t,f:moving.f?1:0});
     localStorage.setItem(SAVE_KEY,JSON.stringify(G));
   }catch(e){}
 }
@@ -364,17 +364,17 @@ function construire(type,i,j){
   if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return false; }
   payer(cout);
   const c=map[j][i];
-  if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; if(LIEN.has(type)) raccorder(i,j); }
+  if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; c.flip=orientationAuto(type,i,j); if(LIEN.has(type)) raccorder(i,j); }
   tickQuetes(); sauver(); refreshUI(); return true;
 }
 function deplacer(i,j){
   const c=cell(i,j); if(!c) return;
   if(!moving){
     if(!c.b){ toast("Clique d'abord un bâtiment"); return; }
-    moving={t:c.b,i,j}; c.b=null; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
+    moving={t:c.b,i,j,f:c.flip}; c.b=null; c.flip=false; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
   }
   const r=raisonRefus(moving.t,i,j); if(r){ toast(r); return; }
-  c.b=moving.t; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
+  c.b=moving.t; c.flip=orientationAuto(moving.t,i,j); if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
@@ -429,20 +429,21 @@ function majRes(){
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
+  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
-const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||debloque(t);
+const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
 function construireMenu(){
   const m=$("build"); m.innerHTML="";
   const add=(t,nom,src,cout,tip)=>{ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
-    b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>{ if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); };
+    b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>{ if(t==="pivoter"){ pivoter(); refreshUI(); return; } if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); };
   BORDER.forEach(t=>add(t,BLD[t].nom,BLD[t].nspr?`assets/nature/${BLD[t].nspr}.png`:`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
   add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
+  add("pivoter","Pivoter (R)","assets/ui/bouton_normal.png",{},"Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
   add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
   add("demolir","Démolir","assets/ui/bouton_appui.png",{},"Détruit un bâtiment ou un chemin (50 % rendus).");
   const x=m.lastChild; x.querySelector("img").style.opacity=.7;
 }
-function annulerDeplacement(){ if(moving){ map[moving.j][moving.i].b=moving.t; moving=null; } }
+function annulerDeplacement(){ if(moving){ const m=map[moving.j][moving.i]; m.b=moving.t; m.flip=!!moving.f; moving=null; } }
 function choisir(t){
   annulerDeplacement(); tool=t; cv.classList.toggle("build",!!t);
   document.querySelectorAll("#build .b").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
@@ -629,6 +630,7 @@ const keys=new Set();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); keys.add(k);
   if(k==='+'||k==='=') zoomAt(1.2,W/2,H/2); if(k==='-') zoomAt(1/1.2,W/2,H/2);
+  if(k==='r'){ pivoter(); refreshUI(); }
   if(k==='escape'){ sel=null; choisir(null); refreshUI(); }
   if(k===' '){ e.preventDefault(); setSpeed(G.speed===0?1:0); }
 });
@@ -697,16 +699,27 @@ function dessinChateau(X,Y){
 }
 // Moulin (eau côté SO) et pêcheur (eau côté SE) : on retourne le sprite pour que son eau/ponton touche la rivière voisine
 function orienteEau(t,i,j){
-  if(t!=="moulin_eau"&&t!=="pecheur") return false;
+  if(t!=="moulin_eau"&&t!=="pecheur") return !!(cell(i,j)&&cell(i,j).b===t&&cell(i,j).flip);
   const w=d=>{ const o=cell(i+DIRS[d][0],j+DIRS[d][1]); return !!o&&isWater(o)&&o.k!=="pont"; };
   return t==="moulin_eau" ? (!w("SW")&&w("SE")) : (!w("SE")&&w("SW"));
 }
 // Raccord porte → chemin : la porte des bâtiments regarde vers le SE. Si un chemin se trouve dans cette direction (jusqu'à 4 tuiles, herbe libre entre les deux),
 // on pose de vraies tuiles de chemin sur les tuiles d'herbe intermédiaires (gratuit, sauvegardé avec les routes).
 const LIEN=new Set(["maison","ferme","marche","entrepot","scierie","carriere"]);
+// Orientation : la porte regarde vers le SE (sprite normal) ou vers le SO (sprite miroir, c.flip). Elle est « aimantée » vers le chemin le plus proche (≤ 4 tuiles) ;
+// touche R / bouton Pivoter : forcer SE, SO ou revenir en automatique.
+let rotPref=null;   // null = auto, false = porte SE, true = porte SO
+function distRoute(i,j,dx,dy){ for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return 99;
+    if(o.road||o.k==="pont") return k; if(o.b||o.nat||o.cst||isWater(o)||o.k==="falaise"||o.k==="champ") return 99; } return 99; }
+function orientationAuto(t,i,j){ if(!LIEN.has(t)) return false; if(rotPref!==null) return rotPref; return distRoute(i,j,0,1)<distRoute(i,j,1,0); }
+function pivoter(){
+  if(sel&&!tool){ const c=cell(sel.i,sel.j); if(c&&c.b&&LIEN.has(c.b)){ c.flip=!c.flip; raccorder(sel.i,sel.j); sauver(); toast("Bâtiment pivoté"); return; } }
+  rotPref=rotPref===null?false:rotPref===false?true:null;
+  toast("Orientation de la porte : "+(rotPref===null?"automatique (vers le chemin)":rotPref?"sud-ouest":"sud-est")); }
 function raccorder(i,j){
-  for(let k=1;k<=4;k++){ const o=cell(i+k,j); if(!o) return;
-    if(o.road||o.k==="pont"){ for(let m=1;m<k;m++){ const q=cell(i+m,j); q.road=true; q.plein=true; refreshRoads(i+m,j); } return; }
+  const c0=cell(i,j), dx=c0&&c0.flip?0:1, dy=c0&&c0.flip?1:0;
+  for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return;
+    if(o.road||o.k==="pont"){ for(let m=1;m<k;m++){ const q=cell(i+dx*m,j+dy*m); q.road=true; q.plein=true; refreshRoads(i+dx*m,j+dy*m); } return; }
     if(o.b||o.nat||isWater(o)||o.k==="falaise"||o.k==="champ") return; }
 }
 function raccorderTout(){ for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t=map[j][i].b; if(t&&LIEN.has(t)) raccorder(i,j); } }
@@ -714,13 +727,17 @@ function dessinNat(name,p,X,Y,alpha){ // pointe basse du losange du sprite posé
   const m=sp(name), [tx,ty,w,h]=m&&m.kind==="nat"?[m.tx,m.ty,m.w,m.h]:NAT[name], x0=p.x-tx, y0=p.y+63-ty; ctx.globalAlpha=alpha||1;
   ctx.drawImage(tex(name),X(x0),Y(y0),X(x0+w)-X(x0),Y(y0+h)-Y(y0)); ctx.globalAlpha=1;
 }
+function orienteEauGhost(t,i,j){ const w=d=>{ const o=cell(i+DIRS[d][0],j+DIRS[d][1]); return !!o&&isWater(o)&&o.k!=="pont"; };
+  return t==="moulin_eau" ? (!w("SW")&&w("SE")) : (!w("SE")&&w("SW")); }
 function drawGhost(p,i,j,X,Y,gt){
   const refus=raisonRefus(gt,i,j), ok=!refus&&(moving||peutPayer(coutDe(gt)));
   ctx.beginPath(); ctx.moveTo(X(p.x),Y(p.y-63)); ctx.lineTo(X(p.x+126),Y(p.y)); ctx.lineTo(X(p.x),Y(p.y+63)); ctx.lineTo(X(p.x-126),Y(p.y)); ctx.closePath();
   ctx.fillStyle=ok?"rgba(120,255,120,.35)":"rgba(255,80,60,.4)"; ctx.fill();
   if(gt!=="route"&&BLD[gt].nspr) dessinNat(BLD[gt].nspr,p,X,Y,ok?.7:.4);
   else if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k, t0=p.y-d.yt*k;
-    ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(t0),X(p.x+w/2)-X(p.x-w/2),Y(t0+h)-Y(t0)); ctx.globalAlpha=1; }
+    const fl=(gt==="moulin_eau"||gt==="pecheur")?orienteEauGhost(gt,i,j):orientationAuto(gt,i,j);
+    if(fl){ ctx.save(); ctx.translate(2*X(p.x),0); ctx.scale(-1,1); }
+    ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(t0),X(p.x+w/2)-X(p.x-w/2),Y(t0+h)-Y(t0)); ctx.globalAlpha=1; if(fl) ctx.restore(); }
 }
 function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient un résidu)
   const z=cam.z*dpr, ox=Math.round(W*dpr/2-cam.x*z), oy=Math.round(H*dpr/2-cam.y*z);
