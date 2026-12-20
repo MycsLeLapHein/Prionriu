@@ -728,7 +728,7 @@ const touche=(i,j,f)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+
 function porte(i,j){ const c=cell(i,j), f=c&&c.b?porteDe(c.b,c.flip):"SE", ordre=[f,...Object.keys(DIRS).filter(d=>d!==f)];
   for(const d of ordre){ const a=i+DIRS[d][0], b=j+DIRS[d][1]; if(marchable(a,b)) return [a,b]; } return null; }
 function nouveauVil(role,i,j,extra){ const d=porte(i,j); if(!d) return null;
-  return Object.assign({k:"vil",role,i:d[0],j:d[1],home:{i,j},path:[],wait:Math.random()*2,hide:0,ph:Math.random()*6,mv:false,dir:1,col:rnd(VCOL),hair:rnd(VHAIR),skin:rnd(VSKIN),charge:null},extra||{}); }
+  return Object.assign({k:"vil",role,i:d[0],j:d[1],home:{i,j},path:[],wait:Math.random()*2,hide:0,ph:Math.random()*6,mv:false,dir:1,col:rnd(VCOL),hair:rnd(VHAIR),skin:rnd(VSKIN),charge:null,front:true,v:Math.floor(Math.random()*3)},extra||{}); }
 function listeBat(f){ const r=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t=map[j][i].b; if(t&&f(t,i,j)) r.push({i,j,t}); } return r; }
 function syncVie(){
   const maisons=listeBat(t=>t==="maison"), nV=Math.min(24,Math.floor((G.pop||0)/2));
@@ -755,7 +755,7 @@ function syncVie(){
   ajuste("oiseau",cible.oiseau,()=>{ const d=Math.random()<.5?1:-1; return {k:"oiseau",x:-d*(N*STEP_X+300)*Math.random(),y:63+Math.random()*2*N*STEP_Y*.8,d,ph:Math.random()*6,v:55+Math.random()*30,c:s===2?"#3a3a40":"#4a4038"}; });
 }
 function deplace(e,ti,tj,v,dt){ const dx=ti-e.i, dy=tj-e.j, d=Math.hypot(dx,dy); if(d<1e-3){ e.i=ti; e.j=tj; return true; }
-  const m=Math.min(d,v*dt); e.i+=dx/d*m; e.j+=dy/d*m; if(dx-dy>.001) e.dir=1; else if(dx-dy<-.001) e.dir=-1; return m>=d-1e-6; }
+  const m=Math.min(d,v*dt); e.i+=dx/d*m; e.j+=dy/d*m; if(dx-dy>.001) e.dir=1; else if(dx-dy<-.001) e.dir=-1; if(dx+dy>.001) e.front=true; else if(dx+dy<-.001) e.front=false; return m>=d-1e-6; }
 function majVie(dt){
   VIE.sync-=dt; if(VIE.sync<=0){ VIE.sync=2; syncVie(); }
   const sv=Math.min(G.speed,3), d=dt*sv, nuit=nuitJeu();
@@ -805,8 +805,37 @@ function choisir_(e){
 // dessin : petits rectangles « pixel art » (1 px de sprite = U unités du monde)
 function rc(X,Y,cx,cy,s,U,gx,gy,gw,gh,col){ ctx.fillStyle=col; const x=cx+(s>0?gx:-gx-gw)*U, y=cy+gy*U, x2=X(x+gw*U), y2=Y(y+gh*U); ctx.fillRect(X(x),Y(y),Math.max(1,x2-X(x)),Math.max(1,y2-Y(y))); }
 function ombre(X,Y,cx,cy,w){ ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(X(cx),Y(cy),Math.max(1,X(cx+w)-X(cx)),Math.max(1,Y(cy+w*.35)-Y(cy)),0,0,6.3); ctx.fill(); }
+// Sprites optionnels (assets/vie/*.png, planches de N poses, fond vert #00FF00) : s'ils sont absents, on garde le dessin par code
+const VSPR={villageois:{n:4,h:58,lignes:2},canard:{n:4,h:20},lapin:{n:4,h:26},renard:{n:4,h:30},oiseau:{n:4,h:22},papillon:{n:4,h:16}};
+const VIMG={};   // nom -> [{poses:[canvas...]}...] (plusieurs variantes possibles)
+function decoupePlanche(im,n,lignes){ const W0=im.width,H0=im.height,cw=Math.floor(W0/n),ch=Math.floor(H0/(lignes||1));
+  const src=document.createElement("canvas"); src.width=W0; src.height=H0; const sc=src.getContext("2d",{willReadFrequently:true}); sc.drawImage(im,0,0);
+  const d=sc.getImageData(0,0,W0,H0), a=d.data;
+  for(let p=0;p<a.length;p+=4){ const r=a[p],g=a[p+1],b=a[p+2]; if(g>150&&g>r*1.5&&g>b*1.5){ a[p+3]=0; } else if(g>r+40&&g>b+40&&g>120){ a[p+1]=Math.max(r,b); } }   // clé chroma verte + liseré
+  sc.putImageData(d,0,0);
+  const rows=[]; let mh=0;
+  for(let l=0;l<(lignes||1);l++){ const row=[]; for(let k=0;k<n;k++){ const fd=sc.getImageData(k*cw,l*ch,cw,ch).data; let x0=cw,x1=-1,y0=ch,y1=-1;
+      for(let y=0;y<ch;y++) for(let x=0;x<cw;x++) if(fd[(y*cw+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      if(x1<0){ row.push(null); continue; } const c=document.createElement("canvas"); c.width=x1-x0+1; c.height=y1-y0+1; c.getContext("2d").drawImage(src,k*cw+x0,l*ch+y0,c.width,c.height,0,0,c.width,c.height); row.push(c); mh=Math.max(mh,c.height); }
+    rows.push(row); }
+  return {rows,mh}; }
+function chargeVie(){ for(const [nom,df] of Object.entries(VSPR)){ VIMG[nom]=[];
+    for(const suf of ["","1","2","3"]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
+      im.src=`assets/vie/${nom}${suf}.png`; } } }
+function sprVie(nom,e,fr,ligne,cx,cy,s,X,Y){ const L=VIMG[nom]; if(!L||!L.length) return false; const v=L[(e.v||0)%L.length], row=v.rows[Math.min(ligne||0,v.rows.length-1)], c=row[fr%row.length]||row.find(Boolean); if(!c) return false;
+  const k=VSPR[nom].h/v.mh, w=c.width*k, h=c.height*k, x=cx-w/2, y=cy-h;
+  if(s<0){ ctx.save(); ctx.translate(2*X(cx),0); ctx.scale(-1,1); } ctx.drawImage(c,X(x),Y(y),Math.max(1,X(x+w)-X(x)),Math.max(1,Y(y+h)-Y(y))); if(s<0) ctx.restore(); return true; }
 function dessinEntite(e,X,Y){
   const p=toWorld(e.i,e.j), s=e.dir;
+  if(e.k==="vil"&&VIMG.villageois&&VIMG.villageois.length){ const l=e.mv?Math.sin(e.ph)>0:false, bob=e.mv?-Math.abs(Math.sin(e.ph))*1.2:0;
+    ombre(X,Y,p.x,p.y,10); const U=4, cy=p.y+bob;
+    if(e.charge&&!e.front){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,p.x,cy,s,U,-3.6,-10,1.4,6,c); else rc(X,Y,p.x,cy,s,U,-3.8,-8.5,2.6,3.6,c); }
+    sprVie("villageois",e,e.mv?Math.floor(e.ph*.6)%4:0,e.front?0:1,p.x,cy,s,X,Y);
+    if(e.charge&&e.front){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,p.x,cy,s,U,1.4,-7,1.4,6,c); else rc(X,Y,p.x,cy,s,U,1.2,-6,2.6,3.6,c); }
+    return; }
+  if(e.k!=="vil"&&VIMG[{canard:"canard",lapin:"lapin",renard:"renard"}[e.k]]&&VIMG[e.k].length){ const hop=(e.k==="lapin"&&e.mv)?Math.abs(Math.sin(e.ph*.5))*8:0, fr=e.k==="canard"?Math.floor(e.ph*1.5)%4:e.mv?Math.floor(e.ph*.5)%4:0;
+    if(e.k!=="canard") ombre(X,Y,p.x,p.y,e.k==="renard"?10:7);
+    if(sprVie(e.k,e,fr,0,p.x,p.y-hop+(e.k==="canard"?Math.sin(e.ph)*1.2:0),s,X,Y)) return; }
   if(e.k==="vil"){ const U=4, l=e.mv?Math.sin(e.ph)>0:false, bob=e.mv?-Math.abs(Math.sin(e.ph))*1.2:0, cx=p.x, cy=p.y+bob;
     ombre(X,Y,p.x,p.y,10);
     if(e.charge){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,cx,cy,s,U,-3.6,-10,1.4,6,c); else rc(X,Y,cx,cy,s,U,-3.8,-8.5,2.6,3.6,c); }
@@ -827,6 +856,9 @@ function dessinEntite(e,X,Y){
 }
 function dessinAir(X,Y){
   for(const e of VIE.ani){
+    if(e.k==="papillon"&&VIMG.papillon.length&&sprVie("papillon",e,Math.floor(e.ph*.5)%4,0,e.x,e.y+Math.sin(e.ph*.3)*6,Math.cos(e.a)>=0?1:-1,X,Y)) continue;
+    if(e.k==="oiseau"&&VIMG.oiseau.length){ ctx.fillStyle="rgba(0,0,0,.13)"; ctx.fillRect(X(e.x-12),Y(e.y+120),Math.max(1,X(e.x+12)-X(e.x-12)),Math.max(1,Y(e.y+122)-Y(e.y+120)));
+      if(sprVie("oiseau",e,Math.floor(e.ph*.6)%4,0,e.x,e.y,e.d,X,Y)) continue; }
     if(e.k==="papillon"){ const f=Math.sin(e.ph)>0?1:.35, h=Math.sin(e.ph*.3)*6, U=4, y=e.y+h; ctx.fillStyle=e.c;
       ctx.fillRect(X(e.x-4*U*f),Y(y-U),Math.max(1,X(e.x)-X(e.x-4*U*f)),Math.max(1,Y(y+1.5*U)-Y(y-U))); ctx.fillRect(X(e.x),Y(y-U),Math.max(1,X(e.x+4*U*f)-X(e.x)),Math.max(1,Y(y+1.5*U)-Y(y-U)));
       ctx.fillStyle="#2a2018"; ctx.fillRect(X(e.x-.5*U),Y(y-U),Math.max(1,X(e.x+U)-X(e.x)),Math.max(1,Y(y+2*U)-Y(y-U))); }
@@ -834,7 +866,10 @@ function dessinAir(X,Y){
       rc(X,Y,e.x,y,e.d,U,-1,-1,3,1.4,e.c); rc(X,Y,e.x,y,e.d,U,-4,-1-a,3,1,e.c); rc(X,Y,e.x,y,e.d,U,2,-1-a,3,1,e.c); rc(X,Y,e.x,y,e.d,U,2.4,-1.8,1.4,1.2,e.c); }
   }
   for(const f of VIE.puffs){ const t=f.a/f.l, r=7+t*20; ctx.globalAlpha=.85*(1-t*t); ctx.fillStyle="#d9d6d0";
-    ctx.beginPath(); ctx.ellipse(X(f.x),Y(f.y),Math.max(1,X(f.x+r)-X(f.x)),Math.max(1,Y(f.y+r)-Y(f.y)),0,0,6.3); ctx.fill(); } ctx.globalAlpha=1;
+    const rx=Math.max(1,X(f.x+r)-X(f.x)), ry=Math.max(1,Y(f.y+r)-Y(f.y)); ctx.beginPath(); ctx.ellipse(X(f.x),Y(f.y),rx,ry,0,0,6.3); ctx.fill();
+    // traits sombres : contour partiel en bas à droite + quelques hachures
+    ctx.strokeStyle="#3a3631"; ctx.lineWidth=Math.max(1,rx*.12); ctx.beginPath(); ctx.ellipse(X(f.x),Y(f.y),rx,ry,0,-.3,1.9); ctx.stroke();
+    ctx.lineWidth=Math.max(1,rx*.08); ctx.beginPath(); ctx.moveTo(X(f.x)-rx*.3,Y(f.y)+ry*.1); ctx.lineTo(X(f.x)+rx*.1,Y(f.y)+ry*.5); ctx.moveTo(X(f.x)-rx*.05,Y(f.y)-ry*.2); ctx.lineTo(X(f.x)+rx*.4,Y(f.y)+ry*.25); ctx.stroke(); } ctx.globalAlpha=1;
 }
 function vieTuile(i,j,X,Y){ const a=VIE.bk.get(j*N+i); if(!a) return; a.sort((p,q)=>p.i+p.j-q.i-q.j); for(const e of a) dessinEntite(e,X,Y); }
 
@@ -979,7 +1014,7 @@ Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
 }))).then(()=>{
   const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
   resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
-  $("load").remove(); tickQuetes(); refreshUI(); if(!Object.keys(G.q.claimed).length&&!G.q.tout) ouvrirQuetes(true); requestAnimationFrame(frame);
+  $("load").remove(); tickQuetes(); refreshUI(); if(!Object.keys(G.q.claimed).length&&!G.q.tout) ouvrirQuetes(true); chargeVie(); requestAnimationFrame(frame);
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
 </script>
 </body>

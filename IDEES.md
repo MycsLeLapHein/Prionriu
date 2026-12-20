@@ -71,7 +71,7 @@ Pluie (rivière monte, champs +), brouillard matinal sur l'eau, orage rare. Lié
 ### 8. Jour/nuit visuel 🛠️ (voile de lumière selon l'heure réelle)
 Dégradé de lumière aube/jour/crépuscule/nuit, lanternes, reflets sur l'eau (voir idée 2).
 
-### 9b. Monde vivant ✅ (v1 faite : villageois, porteurs, canards, lapins, renards, papillons, oiseaux, fumée ; reste libellules, poissons, traces de pas, sprites Nano Banana)
+### 9b. Monde vivant ✅ (v1 faite, sprites remplaçables via assets/vie, prompts dans art/PROMPTS_SPRITES.md : villageois, porteurs, canards, lapins, renards, papillons, oiseaux, fumée ; reste libellules, poissons, traces de pas, sprites Nano Banana)
 Donner de la vie à la carte, en 2D (petits sprites animés qui se déplacent, pas besoin de 3D).
 - **Villageois** : 1 à 2 par bâtiment habité/producteur (paysan au champ, meunier au moulin, pêcheur à la berge), qui marchent sur les chemins. Plafond global (ex. 30-40 à l'écran) et affichage seulement dans la zone visible pour garder de bonnes performances ; à haut niveau, on réduit à 1 par bâtiment ou on regroupe.
 - **Été** : papillons, oiseaux, libellules près de l'eau.
