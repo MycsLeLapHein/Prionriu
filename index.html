@@ -28,8 +28,9 @@
   #market table{border-collapse:collapse} #market td{padding:2px 4px} #market td img{height:18px;vertical-align:middle}
   #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,17,10,.92);padding:6px 14px;border-radius:6px;border:1px solid #B8860B;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#14110A;font-size:22px}
-  #quetes{position:fixed;right:8px;top:64px;width:310px;max-height:calc(100vh - 190px);overflow-y:auto;padding:50px 40px 56px;font-size:13px;line-height:1.35;display:none;color:#3b2a10;background:url(assets/ui/parchemin.png) center/100% 100% no-repeat,#d9c28a;border:none;box-shadow:0 4px 14px #000b;border-radius:0}
-  #quetes h3{margin:0 0 6px;font-size:17px;color:#5a3a10} #quetes .x{float:right;padding:0 6px;color:#3b2a10;background:#cdb06a;border-color:#8a5a1a}
+  #quetes{position:fixed;right:8px;top:64px;width:min(430px,94vw,calc((100vh - 150px)*1.18));aspect-ratio:464/392;display:none;color:#3b2a10;background:url(assets/ui/parchemin.png?v=4) center/100% 100% no-repeat;filter:drop-shadow(0 4px 8px #000b)}
+  #qin{position:absolute;left:17%;right:17%;top:21%;bottom:24%;overflow-y:auto;font-size:clamp(11px,1.45vw + 3px,13px);line-height:1.3;padding-right:2px}
+  #quetes h3{margin:0 0 2px;font-size:1.3em;color:#5a3a10} #quetes .x{float:right;padding:0 6px;color:#3b2a10;background:#cdb06a;border-color:#8a5a1a}
   #quetes .q{border-top:1px solid #8a5a1a88;padding:6px 0} #quetes .q b{color:#5a3a10} #quetes .q.ok{background:#f2c23033}
   #quetes .rw{color:#4b3410;font-size:12px} #quetes .rw img{height:13px;vertical-align:middle} #quetes .pg{color:#6a4a18;font-style:italic}
   #quetes button{color:#14110A;background:#F2C230;border-color:#8a5a1a;margin-top:4px;font-weight:bold}
@@ -38,7 +39,7 @@
   #qnotif{position:fixed;left:50%;top:104px;transform:translate(-50%,-20px);background:#3a2a10;border:2px solid #F2C230;border-radius:8px;padding:8px 18px;font-size:15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;box-shadow:0 4px 14px #000b;text-align:center}
   #qnotif.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
   .b.lock{opacity:.5} .b.lock img{filter:grayscale(1)}
-  @media(max-width:700px){#side{top:auto;bottom:112px;left:8px;width:200px}.b{width:80px}}
+  @media(max-width:700px){#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:130px}#side{top:auto;bottom:112px;left:8px;width:200px}.b{width:80px}}
 </style>
 </head>
 <body>
@@ -524,7 +525,7 @@ function recHTML(r){ const p=[]; if(r.res) p.push(Object.entries(r.res).map(([k,
 function recupere(id){ const q=QID[id]; if(!q||!G.q.done[id]||G.q.claimed[id]) return;
   G.q.claimed[id]=1; const r=q.rec; if(r.cap) G.capBonus=(G.capBonus||0)+r.cap; if(r.res) payer(r.res,+1);
   toast("Récompense reçue : "+recHTML(r).replace(/<[^>]+>/g,"")); $("qnotif").classList.remove("on"); tickQuetes(); sauver(); refreshUI(); }
-function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; if(on) $("market").style.display="none"; majQuetes(); }
+function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; if(on){ $("market").style.display="none"; $("qnotif").classList.remove("on"); } majQuetes(); }
 $("bq").onclick=()=>ouvrirQuetes();
 function majQuetes(){
   const vis=QUETES.filter(qVisible), prets=vis.filter(q=>G.q.done[q.id]).length, n=$("bqn");
@@ -539,7 +540,7 @@ function majQuetes(){
   for(const q of vis){ const [a,b]=qProg(q), ok=!!G.q.done[q.id];
     h+=`<div class="q ${ok?"ok":""}"><b>${q.t}</b><div>${q.d}</div><div class="pg">${ok?"Accomplie !":`Progression : ${Math.min(a,b)}/${b}`}</div><div class="rw">Récompense : ${recHTML(q.rec)}</div>${ok?`<button onclick="recupere('${q.id}')">Récupérer</button>`:""}</div>`; }
   if(!vis.length) h+=`<div class="q"><b>Toutes les quêtes actuelles sont accomplies.</b><div>De nouvelles quêtes arriveront avec le royaume.</div></div>`;
-  e.innerHTML=h;
+  e.innerHTML=`<div id="qin">${h}</div>`;
 }
 $("obj").onclick=()=>ouvrirQuetes(true);
 
