@@ -1,1 +1,0 @@
-Dépose ici (assets/vie/) les planches de sprites : voir art/PROMPTS_SPRITES.md. Sans fichiers, le jeu dessine les créatures par code.
