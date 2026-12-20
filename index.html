@@ -98,9 +98,9 @@ const BLD = {
   pecheur:   {nom:"Pêcheur",      spr:"pecheur",w:280,yt:278, cout:{bois:20},           desc:"Au bord de l'eau : pêche du poisson.", eau:true, prod:{poisson:.22}},
   scierie:   {besoin:{k:"arbre",r:4,msg:"Une scierie exige des arbres à moins de 4 tuiles (arbres naturels)"},nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
   carriere:  {besoin:{k:"rocher",r:4,msg:"Une carrière exige des rochers à moins de 4 tuiles (rochers naturels)"},nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
-  marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
+  marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,08 or/s.", prod:{or:.08}, marche:true},
   comptoir:  {nom:"Comptoir",     spr:"entrepot",w:252,yt:212, cout:{bois:60,pierre:30,or:40}, desc:"Départ des caravanes vers les villages voisins (sprite provisoire). Au bord d'un chemin : voyages plus courts.", comptoir:true},
-  entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
+  entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+250 de stock maximum.", stock:250}
 };
 // Château : présent dès le début (niveau 1), occupe 2×2 tuiles, ni constructible ni déplaçable.
 // Niveaux supérieurs : ajouter une entrée ici (spr = nom du sprite, saisonnier dans assets/saisons/*/ ou assets/batiments/) ; rien d'autre à changer.
@@ -339,8 +339,8 @@ function voileNuit(){ const c=lumiere(heure()); if(c[0]>=254&&c[1]>=254&&c[2]>=2
   ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation="multiply"; ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(0,0,cv.width,cv.height); ctx.globalCompositeOperation="source-over"; }
 
 // ---------- Règles ----------
-const CAP_BASE=500;   // plafond de départ ; les quêtes/récompenses relèveront G.capBonus
-const capStock=()=>CAP_BASE+(G.capBonus||0)+300*G.bld.filter(b=>BLD[b.t].stock).length;
+const CAP_BASE=300;   // plafond de départ ; les quêtes/récompenses relèveront G.capBonus
+const capStock=()=>CAP_BASE+(G.capBonus||0)+250*G.bld.filter(b=>BLD[b.t].stock).length;
 const capPop=()=>CH().loge+G.bld.reduce((s,b)=>s+(BLD[b.t].loge||0),0);
 const autourEau=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&isWater(o)&&o.k!=="pont"; });
 const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&(o.road||o.k==="pont"); });
@@ -367,7 +367,9 @@ function raisonRefus(type,i,j){
   if(d.besoin && !proche(i,j,d.besoin.r,d.besoin.k)) return d.besoin.msg;
   return null;
 }
-const coutDe=t=>t==="route"?ROAD_COST:BLD[t].cout;
+// coût croissant : +10 % par exemplaire déjà posé du même type (max ×3)
+function coutDe(t){ if(t==="route") return ROAD_COST; const base=BLD[t].cout, n=G.bld.filter(b=>b.t===t).length, f=Math.min(3,1+.1*n), o={};
+  for(const k in base) o[k]=Math.ceil(base[k]*f-1e-9); return o; }
 function construire(type,i,j){
   if(type!=="route"&&!debloque(type)){ toast("Verrouillé : termine d'abord les quêtes pour débloquer ce bâtiment"); return false; }
   const r=raisonRefus(type,i,j); if(r){ toast(r); return false; }
@@ -410,13 +412,13 @@ function update(dt){
   arriveesCaravanes();
   // habitants : impôts, nourriture, croissance
   const pop=Math.floor(G.pop);
-  add("or",pop*.015*dt);
-  let faim=pop*.012*dt;
+  add("or",pop*.010*dt);
+  let faim=pop*.020*dt;
   for(const [k,v] of [["poisson",1],["ble",1],["farine",2]]){ if(faim<=0) break; const p=Math.min(R[k]*v,faim); add(k,-p/v); faim-=p; }
   starving = faim>1e-6;
   const maxp=capPop();
   if(starving) G.pop=Math.max(1,G.pop-.02*dt);
-  else if(G.pop<maxp) G.pop=Math.min(maxp,G.pop+.12*dt);
+  else if(G.pop<maxp) G.pop=Math.min(maxp,G.pop+.06*dt);
   else if(G.pop>maxp) G.pop=maxp;
   statT+=dt;
 }
@@ -494,14 +496,14 @@ function majSide(){
 function majMarche(){
   const e=$("market"); if(e.style.display==="none") return;
   let h=`<b>Marché</b> <button onclick="$('market').style.display='none'" style="float:right;padding:0 6px">×</button><table>`;
-  for(const k of ["bois","ble","pierre","farine","poisson"]){ const v=PRIX[k], a=Math.ceil(v*1.5);
+  for(const k of ["bois","ble","pierre","farine","poisson"]){ const v=PRIX[k], a=Math.ceil(v*2);
     h+=`<tr><td>${ic(k)} ${RNAME[k]} (${Math.floor(G.res[k])})</td><td><button ${G.res[k]>=10?"":"disabled"} onclick="echange('${k}',-10)">Vendre 10 (+${v*10} or)</button></td><td><button ${G.res.or>=a*10&&G.res[k]<=capStock()-10?"":"disabled"} onclick="echange('${k}',10)">Acheter 10 (−${a*10} or)</button></td></tr>`; }
   e.innerHTML=h+"</table>";
 }
 function echange(k,q){
   if(!G.bld.some(b=>BLD[b.t].marche)) return;
   if(q<0){ if(G.res[k]<-q) return; G.res[k]+=q; G.res.or=Math.min(capStock(),G.res.or+PRIX[k]*-q); }
-  else { const c=Math.ceil(PRIX[k]*1.5)*q; if(G.res.or<c||G.res[k]+q>capStock()) return; G.res.or-=c; G.res[k]+=q; }
+  else { const c=Math.ceil(PRIX[k]*2)*q; if(G.res.or<c||G.res[k]+q>capStock()) return; G.res.or-=c; G.res[k]+=q; }
   sauver(); refreshUI();
 }
 function refreshUI(){ majRes(); majSide(); majMarche(); majCommerce(); if(typeof majQuetes==='function'&&G.q) majQuetes(); }
@@ -521,23 +523,23 @@ $("bnew").onclick=()=>{
 // rec : {res:{...} ressources, cap:+plafond de stock, unl:[bâtiments débloqués]} · req : quêtes à avoir récupérées avant
 const DEBUT=["maison","champ_ble"];   // bâtiments disponibles dès le départ (+ chemins)
 const QUETES=[
- {id:"toit",t:"Un toit pour le village",d:"Le château abrite 6 habitants. Bâtis une maison pour en accueillir d'autres.",cond:{b:"maison",n:1},rec:{res:{bois:30,pierre:10}}},
- {id:"sillons",req:["toit"],t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger.",cond:{b:"champ_ble",n:1},rec:{res:{bois:25},unl:["scierie"]}},
- {id:"chemin",req:["toit"],t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:15,pierre:15}}},
- {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:40,pierre:20},unl:["carriere"]}},
- {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:30,pierre:20},unl:["ferme"]}},
- {id:"ferme",req:["carriere"],t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:40,bois:40},unl:["pecheur"]}},
- {id:"peche",req:["ferme"],t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:40},unl:["moulin_eau"]}},
- {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:60,pierre:30},unl:["marche"]}},
- {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:50},unl:["entrepot"]}},
- {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:80,bois:50}}},
- {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:100,pierre:50},cap:200}},
- {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:150},cap:300,unl:["comptoir"]}},
- {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:300},cap:500}},
- {id:"comptoir",req:["village"],t:"Un comptoir pour les caravanes",d:"Bâtis un comptoir : de là partent les caravanes vers Gué-Clair, village de bateliers en aval.",cond:{b:"comptoir",n:1},rec:{res:{or:100,bois:50}}},
- {id:"caravane",req:["comptoir"],t:"La première caravane",d:"Envoie une caravane à Gué-Clair (bouton Commerce) et attends son retour.",cond:{car:1},rec:{res:{or:120,pierre:30}}},
- {id:"amitie",req:["caravane"],t:"Amis de Gué-Clair",d:"Atteins le niveau 2 de relation avec Gué-Clair (3 caravanes) : de nouveaux contrats s'ouvrent.",cond:{niv:2},rec:{res:{or:200},cap:200}},
- {id:"negociant",req:["amitie"],t:"Grand négociant",d:"Mène 10 caravanes à bon port.",cond:{car:10},rec:{res:{or:400},cap:300}}
+ {id:"toit",t:"Un toit pour le village",d:"Le château abrite 6 habitants. Bâtis une maison pour en accueillir d'autres.",cond:{b:"maison",n:1},rec:{res:{bois:20,pierre:5}}},
+ {id:"sillons",req:["toit"],t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger.",cond:{b:"champ_ble",n:1},rec:{res:{bois:15},unl:["scierie"]}},
+ {id:"chemin",req:["toit"],t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:10,pierre:10}}},
+ {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:25,pierre:10},unl:["carriere"]}},
+ {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:20,pierre:10},unl:["ferme"]}},
+ {id:"ferme",req:["carriere"],t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:25,bois:25},unl:["pecheur"]}},
+ {id:"peche",req:["ferme"],t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:25},unl:["moulin_eau"]}},
+ {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:40,pierre:15},unl:["marche"]}},
+ {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:30},unl:["entrepot"]}},
+ {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:50,bois:30}}},
+ {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:60,pierre:30},cap:200}},
+ {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:100},cap:300,unl:["comptoir"]}},
+ {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:200},cap:500}},
+ {id:"comptoir",req:["village"],t:"Un comptoir pour les caravanes",d:"Bâtis un comptoir : de là partent les caravanes vers Gué-Clair, village de bateliers en aval.",cond:{b:"comptoir",n:1},rec:{res:{or:60,bois:30}}},
+ {id:"caravane",req:["comptoir"],t:"La première caravane",d:"Envoie une caravane à Gué-Clair (bouton Commerce) et attends son retour.",cond:{car:1},rec:{res:{or:80,pierre:20}}},
+ {id:"amitie",req:["caravane"],t:"Amis de Gué-Clair",d:"Atteins le niveau 2 de relation avec Gué-Clair (3 caravanes) : de nouveaux contrats s'ouvrent.",cond:{niv:2},rec:{res:{or:130},cap:200}},
+ {id:"negociant",req:["amitie"],t:"Grand négociant",d:"Mène 10 caravanes à bon port.",cond:{car:10},rec:{res:{or:250},cap:300}}
 ];
 const QID=Object.fromEntries(QUETES.map(q=>[q.id,q]));
 let qUnl=new Set(), qUnlKey="";
