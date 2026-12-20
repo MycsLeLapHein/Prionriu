@@ -29,11 +29,11 @@
 - [ ] Publication via GitHub Pages (jeu jouable en ligne)
 
 ## 4. Gameplay de base
-- [ ] Construire un bâtiment sur une tuile
-- [ ] Ressources et production (champs, moulin sur rivière, scierie…)
-- [ ] Interface : barre de ressources, menu de construction
-- [ ] Routes et commerce entre villages
-- [ ] Cycle de jeu (tours ou temps) et sauvegarde locale
+- [x] Construire un bâtiment sur une tuile
+- [x] Ressources et production (champs, moulin sur rivière, scierie…)
+- [x] Interface : barre de ressources, menu de construction
+- [x] Routes (+25 % de production) et échange au marché (commerce entre villages : à venir)
+- [x] Cycle de jeu (tours ou temps) et sauvegarde locale
 
 ## 5. Contenu
 - [ ] Génération procédurale de carte (rivières, forêts, champs)
