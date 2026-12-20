@@ -1,0 +1,49 @@
+# Prionriu — Feuille de route
+
+> Prionriu = ancien nom de Prigonrieux, « profond ruisseau ».
+> Jeu médiéval en un seul fichier `index.html` (HTML/JS), hébergé sur GitHub. Assets générés avec Gemini / Nano Banana.
+> Style visé : carte isométrique en tuiles (losanges), rivières, routes de terre, montagnes, château, bâtiments (voir `BasePrionriu.gif`).
+> Mettre à jour les cases à chaque étape terminée.
+
+## 1. Concept
+- [ ] Valider le genre : gestion / construction de royaume sur carte isométrique, au tour par tour ou temps réel doux
+- [ ] Définir la boucle de jeu (poser une tuile/bâtiment → produire → échanger → agrandir)
+- [ ] Définir les ressources (bois, blé, pierre, eau, or…) et leurs liens avec le thème rivière/moulin
+- [ ] Définir les conditions de victoire / progression (village → bourg → royaume)
+- [ ] Rédiger un mini document de design (1 page)
+
+## 2. Direction artistique
+- [ ] Palette et style (d'après le GIF et l'emblème)
+- [ ] Retravailler l'emblème du royaume (logo + écran titre)
+- [ ] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI)
+- [ ] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style
+- [ ] Générer et trier les premiers assets
+- [ ] Détourage / découpe en sprites, dossier `assets/`
+
+## 3. Prototype technique
+- [ ] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
+- [ ] Rendu d'une carte isométrique (grille de losanges)
+- [ ] Caméra : déplacement, zoom
+- [ ] Sélection de tuile (souris / tactile)
+- [ ] Carte de test avec terrain, rivière, forêt, montagne
+- [ ] Publication via GitHub Pages (jeu jouable en ligne)
+
+## 4. Gameplay de base
+- [ ] Construire un bâtiment sur une tuile
+- [ ] Ressources et production (champs, moulin sur rivière, scierie…)
+- [ ] Interface : barre de ressources, menu de construction
+- [ ] Routes et commerce entre villages
+- [ ] Cycle de jeu (tours ou temps) et sauvegarde locale
+
+## 5. Contenu
+- [ ] Génération procédurale de carte (rivières, forêts, champs)
+- [ ] Plusieurs types de bâtiments et d'unités/habitants
+- [ ] Événements, quêtes, objectifs
+- [ ] Progression village → royaume
+
+## 6. Finition
+- [ ] Sons et musique
+- [ ] Écran titre, tutoriel, options
+- [ ] Équilibrage et tests
+- [ ] Compatibilité mobile
+- [ ] Version 1.0 publiée
