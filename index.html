@@ -28,6 +28,16 @@
   #market table{border-collapse:collapse} #market td{padding:2px 4px} #market td img{height:18px;vertical-align:middle}
   #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,17,10,.92);padding:6px 14px;border-radius:6px;border:1px solid #B8860B;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#14110A;font-size:22px}
+  #quetes{position:fixed;right:8px;top:64px;width:310px;max-height:calc(100vh - 190px);overflow-y:auto;padding:50px 40px 56px;font-size:13px;line-height:1.35;display:none;color:#3b2a10;background:url(assets/ui/parchemin.png) center/100% 100% no-repeat,#d9c28a;border:none;box-shadow:0 4px 14px #000b;border-radius:0}
+  #quetes h3{margin:0 0 6px;font-size:17px;color:#5a3a10} #quetes .x{float:right;padding:0 6px;color:#3b2a10;background:#cdb06a;border-color:#8a5a1a}
+  #quetes .q{border-top:1px solid #8a5a1a88;padding:6px 0} #quetes .q b{color:#5a3a10} #quetes .q.ok{background:#f2c23033}
+  #quetes .rw{color:#4b3410;font-size:12px} #quetes .rw img{height:13px;vertical-align:middle} #quetes .pg{color:#6a4a18;font-style:italic}
+  #quetes button{color:#14110A;background:#F2C230;border-color:#8a5a1a;margin-top:4px;font-weight:bold}
+  #bq{position:relative} #bq i{position:absolute;right:-6px;top:-8px;background:#d33;color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 5px}
+  #obj{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);padding:4px 12px;font-size:13px;cursor:pointer;max-width:80vw;text-align:center;display:none}
+  #qnotif{position:fixed;left:50%;top:104px;transform:translate(-50%,-20px);background:#3a2a10;border:2px solid #F2C230;border-radius:8px;padding:8px 18px;font-size:15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;box-shadow:0 4px 14px #000b;text-align:center}
+  #qnotif.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+  .b.lock{opacity:.5} .b.lock img{filter:grayscale(1)}
   @media(max-width:700px){#side{top:auto;bottom:112px;left:8px;width:200px}.b{width:80px}}
 </style>
 </head>
@@ -37,10 +47,13 @@
   <div id="res" class="pan"></div>
   <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
     <button id="bpause" title="Pause (Espace)">⏸</button><button id="b1" title="Vitesse 1">▶</button>
-    <button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
+    <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
 <div id="side" class="pan"></div>
 <div id="market" class="pan"></div>
+<div id="quetes"></div>
+<div id="obj" class="pan"></div>
+<div id="qnotif"></div>
 <div id="build" class="pan"></div>
 <div id="toast"></div>
 <div id="load">Chargement…</div>
@@ -79,6 +92,11 @@ const BLD = {
   cailloux:  {nom:"Champ de cailloux",nspr:"cailloux", cout:{bois:10,or:5}, desc:"Pierriers : alimentent une carrière proche."},
   entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
 };
+// Château : présent dès le début (niveau 1), occupe 2×2 tuiles, ni constructible ni déplaçable.
+// Niveaux supérieurs : ajouter une entrée ici (spr = nom du sprite, saisonnier dans assets/saisons/*/ ou assets/batiments/) ; rien d'autre à changer.
+const CHATEAU=[{niv:1,spr:"chateau",loge:6,nom:"Château"}];
+let CASTLE=null;   // {i,j} : coin nord de l'emplacement 2×2 (déterministe selon la graine)
+const CH=()=>CHATEAU[Math.min(CHATEAU.length,(G&&G.chateau&&G.chateau.niv)||1)-1];
 const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","bosquet","scierie","cailloux","carriere","marche","entrepot"];
 const ROAD_COST = {pierre:1,bois:1};
 const PRIX = {bois:2,ble:2,pierre:4,farine:6,poisson:3};  // or par unité (vente) ; achat ×1,5
@@ -121,7 +139,7 @@ function buildMap(seed){
   path.forEach(([i,j],n)=>rk.set(key(i,j),n===0?"source":n===path.length-1?"lac":"riviere"));
   for(let j=0;j<N;j++){ map[j]=[]; for(let i=0;i<N;i++){
     const k=key(i,j), r=hash(i,j);
-    const c={k:"herbe", ground:null, road:false, b:null, nat:null, v:r<.08?"herbe_fleurie":"herbe"+(1+Math.floor(r*3.99)%3)};
+    const c={k:"herbe", ground:null, road:false, b:null, cst:0, nat:null, v:r<.08?"herbe_fleurie":"herbe"+(1+Math.floor(r*3.99)%3)};
     if(r<.08) c.k="herbe_fleurie";
     const has=(di,dj)=>rk.has(key(i+di,j+dj));
     if(rk.has(k)){
@@ -147,15 +165,22 @@ function buildMap(seed){
   for(let j=jr;j<=N-3;j++){ const c=map[j][ic]; if(c.k!=="herbe"&&c.k!=="herbe_fleurie") break; c.road=true; }
   roadH(jr2,0,ic+5);
   // --- départ : moulin au bord de la rivière, près du centre, et quelques bâtiments autour
-  const libre=(i,j)=>{ const c=cell(i,j); return c&&(c.k==="herbe"||c.k==="herbe_fleurie")&&!c.road&&!c.b; };
+  const libre=(i,j)=>{ const c=cell(i,j); return c&&(c.k==="herbe"||c.k==="herbe_fleurie")&&!c.road&&!c.b&&!c.cst; };
   const pres=(i,j,k)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&o.k===k; });
   let best=null,bd=1e9;
   for(let j=3;j<N-3;j++) for(let i=3;i<N-3;i++) if(libre(i,j)&&pres(i,j,"riviere")){ const d=Math.hypot(i-9,j-9)+rnd()*2; if(d<bd){bd=d;best=[i,j];} }
   if(!best) best=[8,8];
-  START=[{i:best[0],j:best[1],t:"moulin_eau"}]; map[best[1]][best[0]].b="moulin_eau";
-  const autour=[]; for(let j=2;j<N-2;j++) for(let i=2;i<N-2;i++) if(libre(i,j)&&!pres(i,j,"riviere")&&!pres(i,j,"lac")&&!pres(i,j,"pont")) autour.push([i,j,Math.hypot(i-best[0],j-best[1])+rnd()*1.5]);
-  autour.sort((a,b)=>a[2]-b[2]);
-  ["maison","maison","marche","champ_ble"].forEach((t,n)=>{ const q=autour.find(a=>libre(a[0],a[1])&&a[2]>=2); if(q){ START.push({i:q[0],j:q[1],t}); map[q[1]][q[0]].b=t; } });
+  START=[]; CASTLE=null;
+  // château de niveau 1 : bloc 2×2 libre, près du centre du village, hors des berges
+  const eau=(i,j)=>pres(i,j,"riviere")||pres(i,j,"lac")||pres(i,j,"pont")||pres(i,j,"source");
+  for(const strict of [true,false]){ let cd=1e9;
+    for(let j=2;j<N-4;j++) for(let i=2;i<N-4;i++){
+      if(![0,1].every(dj=>[0,1].every(di=>libre(i+di,j+dj)&&(!strict||!eau(i+di,j+dj))))) continue;
+      const d=Math.hypot(i+.5-best[0],j+.5-best[1]); if(d<2.5) continue;
+      const sc=d+rnd()*1.5; if(sc<cd){ cd=sc; CASTLE={i,j}; } }
+    if(CASTLE) break; }
+  if(!CASTLE) CASTLE={i:Math.min(best[0],N-5),j:Math.min(best[1],N-5)};
+  for(let dj=0;dj<2;dj++) for(let di=0;di<2;di++){ const c=map[CASTLE.j+dj][CASTLE.i+di]; c.cst=di&&dj?2:1; c.road=false; c.nat=null; }
   // --- nature aléatoire : forêts, rochers et filons en amas, plus un peu de décor
   const dMoulin=(i,j)=>Math.hypot(i-best[0],j-best[1]);
   const amas=(n,rmin,rmax,kinds,forceDist)=>{ for(let q=0;q<n;q++){
@@ -182,7 +207,7 @@ const toWorld=(i,j)=>({x:(i-j)*STEP_X, y:(i+j)*STEP_Y+63});   // centre du losan
 // ---------- État du jeu ----------
 let G; // {res, pop, t, speed, bld:[{i,j,t}]}
 function neuf(){
-  return {seed:SEED, res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1, bld:START.map(b=>({...b})), roads:null};
+  return {seed:SEED, res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1, bld:[], roads:null, chateau:{niv:1}, q:{done:{},claimed:{},routes:0}};
 }
 function nouvellePartie(){ const seed=Math.floor(Math.random()*99998)+1; buildMap(seed); appliquer(neuf()); }
 function appliquer(g){
@@ -194,10 +219,15 @@ function appliquer(g){
     (g.plein||[]).forEach(([i,j])=>{ if(inMap(i,j)) map[j][i].plein=true; });
     for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
   }
+  if(!g.chateau) g.chateau={niv:1};
+  if(!g.q) g.q={done:{},claimed:{},routes:0,tout:true};   // ancienne sauvegarde : tout reste débloqué
+  // un bâtiment ou un chemin d'une ancienne sauvegarde sur le château : retiré (bâtiment remboursé)
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
+  g.bld=g.bld.filter(b=>{ if(inMap(b.i,b.j)&&map[b.j][b.i].cst){ if(BLD[b.t]) for(const k in BLD[b.t].cout) g.res[k]=(g.res[k]||0)+BLD[b.t].cout[k]; return false; } return true; });
   g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]) map[b.j][b.i].b=b.t; });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
   raccorderTout();
-  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.cst||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
 }
 function sauver(){
   try{
@@ -288,7 +318,7 @@ function voileNuit(){ const c=lumiere(heure()); if(c[0]>=254&&c[1]>=254&&c[2]>=2
 // ---------- Règles ----------
 const CAP_BASE=500;   // plafond de départ ; les quêtes/récompenses relèveront G.capBonus
 const capStock=()=>CAP_BASE+(G.capBonus||0)+300*G.bld.filter(b=>BLD[b.t].stock).length;
-const capPop=()=>G.bld.reduce((s,b)=>s+(BLD[b.t].loge||0),0);
+const capPop=()=>CH().loge+G.bld.reduce((s,b)=>s+(BLD[b.t].loge||0),0);
 const autourEau=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&isWater(o)&&o.k!=="pont"; });
 const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&(o.road||o.k==="pont"); });
 function multi(i,j){ return 1+(autourEau(i,j)?.25:0)+(autourRoute(i,j)?.25:0); }
@@ -301,6 +331,7 @@ function proche(i,j,r,k){ let n=0;
 const actif=(t,i,j)=>{ const b=BLD[t].besoin; return !b||proche(i,j,b.r,b.k)>0; };
 function raisonRefus(type,i,j){
   const c=cell(i,j); if(!c) return "Hors de la carte";
+  if(c.cst) return "Le château occupe cette tuile";
   if(c.nat) return NATNOM[c.nat]+" : tuile occupée (outil Démolir pour défricher)";
   if(c.b) return "Tuile déjà occupée";
   if(c.road) return "Un chemin occupe la tuile";
@@ -315,13 +346,14 @@ function raisonRefus(type,i,j){
 }
 const coutDe=t=>t==="route"?ROAD_COST:BLD[t].cout;
 function construire(type,i,j){
+  if(type!=="route"&&!debloque(type)){ toast("Verrouillé : termine d'abord les quêtes pour débloquer ce bâtiment"); return false; }
   const r=raisonRefus(type,i,j); if(r){ toast(r); return false; }
   const cout=coutDe(type);
   if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return false; }
   payer(cout);
   const c=map[j][i];
-  if(type==="route"){ c.road=true; refreshRoads(i,j); } else { c.b=type; if(LIEN.has(type)) raccorder(i,j); }
-  sauver(); refreshUI(); return true;
+  if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; if(LIEN.has(type)) raccorder(i,j); }
+  tickQuetes(); sauver(); refreshUI(); return true;
 }
 function deplacer(i,j){
   const c=cell(i,j); if(!c) return;
@@ -334,6 +366,7 @@ function deplacer(i,j){
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
+  if(c.cst){ toast("Le château ne peut pas être démoli"); return; }
   if(c.nat){ const g=c.nat==="arbre"?{bois:3}:c.nat==="rocher"?{pierre:3}:c.nat==="minerai"?{pierre:5,or:3}:{bois:1}; payer(g,+1); c.nat=null; toast("Défriché ("+Object.entries(g).map(([k,v])=>"+"+v+" "+RNAME[k].toLowerCase()).join(", ")+")"); }
   else if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
   else if(c.road){ c.road=false; c.plein=false; refreshRoads(i,j); toast("Chemin retiré"); }
@@ -364,6 +397,7 @@ function update(dt){
   statT+=dt;
 }
 
+
 // ---------- Interface ----------
 const $=id=>document.getElementById(id);
 let tool=null, moving=null;          // null | "demolir" | "route" | type de bâtiment
@@ -383,12 +417,13 @@ function majRes(){
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer") e.querySelector(".c").innerHTML=coutHTML(coutDe(t)); });
+  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
+const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||debloque(t);
 function construireMenu(){
   const m=$("build"); m.innerHTML="";
   const add=(t,nom,src,cout,tip)=>{ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
-    b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>choisir(tool===t?null:t); m.appendChild(b); };
+    b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>{ if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); };
   BORDER.forEach(t=>add(t,BLD[t].nom,BLD[t].nspr?`assets/nature/${BLD[t].nspr}.png`:`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
   add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
   add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
@@ -405,7 +440,8 @@ function majSide(){
   const e=$("side");
   const t=hover&&!sel? hover : sel;
   if(!t){ e.style.display="none"; return; }
-  const c=map[t.j][t.i]; let h=`<h3>${c.b?BLD[c.b].nom:c.road?"Chemin de terre":NAMES[c.k]||c.k}</h3><div class="m">Tuile (${t.i}, ${t.j})</div>`;
+  const c=map[t.j][t.i]; let h=`<h3>${c.cst?CH().nom+" (niveau "+CH().niv+")":c.b?BLD[c.b].nom:c.road?"Chemin de terre":NAMES[c.k]||c.k}</h3><div class="m">Tuile (${t.i}, ${t.j})</div>`;
+  if(c.cst) h+=`<div>Le cœur du village. Loge ${CH().loge} habitants. Ne peut être ni déplacé ni démoli ; il évoluera plus tard.</div>`;
   if(c.nat) h=`<h3>${NATNOM[c.nat]}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>${c.nat==="arbre"?"Alimente une scierie proche.":c.nat==="rocher"||c.nat==="minerai"?"Alimente une carrière proche.":"Décor naturel."} « Démolir » pour défricher.</div>`;
   if(c.b){ const d=BLD[c.b]; h+=`<div>${d.desc}</div>`;
     if(d.besoin&&!actif(c.b,t.i,t.j)) h+=`<div style="color:#ff9a80">⚠ Inactif : ${d.besoin.msg}</div>`;
@@ -413,7 +449,7 @@ function majSide(){
       if(d.prod) h+=Object.entries(d.prod).map(([k,v])=>`<div>+${(v*m).toFixed(2)} ${ic(k,16)}/s</div>`).join("");
       if(d.moud) h+=`<div>−${(d.moud.ble*1).toFixed(1)} ${ic("ble",16)} → +${(d.moud.farine*m).toFixed(2)} ${ic("farine",16)}/s</div>`; }
     if(sel) h+=`<button onclick="demolir(${t.i},${t.j});sel=null;majSide()" style="margin-top:6px">Démolir</button>`;
-  } else if(sel) h+=`<div class="m">Choisis un bâtiment dans le menu pour construire ici.</div><button onclick="construireIci()" style="margin-top:6px;display:none"></button>`;
+  } else if(sel&&!c.cst) h+=`<div class="m">Choisis un bâtiment dans le menu pour construire ici.</div><button onclick="construireIci()" style="margin-top:6px;display:none"></button>`;
   e.innerHTML=h; e.style.display="block";
 }
 function majMarche(){
@@ -429,16 +465,84 @@ function echange(k,q){
   else { const c=Math.ceil(PRIX[k]*1.5)*q; if(G.res.or<c||G.res[k]+q>capStock()) return; G.res.or-=c; G.res[k]+=q; }
   sauver(); refreshUI();
 }
-function refreshUI(){ majRes(); majSide(); majMarche(); }
+function refreshUI(){ majRes(); majSide(); majMarche(); if(typeof majQuetes==='function'&&G.q) majQuetes(); }
 $("bpause").onclick=()=>setSpeed(0); $("b1").onclick=()=>setSpeed(1); 
 function setSpeed(s){ G.speed=s; refreshUI(); sauver(); }
-$("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; majMarche(); };
+$("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; if(e.style.display==="block") $("quetes").style.display="none"; majMarche(); };
 let nouvT=0;
 $("bnew").onclick=()=>{
   if(!nouvT){ $("bnew").textContent="Sûr ? Re-clique"; nouvT=setTimeout(()=>{nouvT=0;$("bnew").textContent="Nouvelle partie";},3000); return; }
   clearTimeout(nouvT); nouvT=0; $("bnew").textContent="Nouvelle partie";
-  localStorage.removeItem(SAVE_KEY); nouvellePartie(); centrer(); sel=null; choisir(null); refreshUI(); toast("Nouvelle partie");
+  localStorage.removeItem(SAVE_KEY); nouvellePartie(); centrer(); sel=null; choisir(null); tickQuetes(); refreshUI(); ouvrirQuetes(true); toast("Nouvelle partie");
 };
+
+
+// ---------- Quêtes ----------
+// cond : {b:type,n} bâtiments posés · {routes:n} chemins tracés · {pop:n} habitants · {res:clé,n} stock atteint
+// rec : {res:{...} ressources, cap:+plafond de stock, unl:[bâtiments débloqués]} · req : quêtes à avoir récupérées avant
+const DEBUT=["maison","champ_ble"];   // bâtiments disponibles dès le départ (+ chemins)
+const QUETES=[
+ {id:"toit",t:"Un toit pour le village",d:"Le château abrite 6 habitants. Bâtis une maison pour en accueillir d'autres.",cond:{b:"maison",n:1},rec:{res:{bois:30,pierre:10}}},
+ {id:"sillons",req:["toit"],t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger.",cond:{b:"champ_ble",n:1},rec:{res:{bois:25},unl:["scierie"]}},
+ {id:"chemin",req:["toit"],t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:15,pierre:15}}},
+ {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:40,pierre:20},unl:["bosquet","carriere"]}},
+ {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:30,pierre:20},unl:["cailloux","ferme"]}},
+ {id:"ferme",req:["carriere"],t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:40,bois:40},unl:["pecheur"]}},
+ {id:"peche",req:["ferme"],t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:40},unl:["moulin_eau"]}},
+ {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:60,pierre:30},unl:["marche"]}},
+ {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:50},unl:["entrepot"]}},
+ {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:80,bois:50}}},
+ {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:100,pierre:50},cap:200}},
+ {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:150},cap:300}},
+ {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:300},cap:500}}
+];
+const QID=Object.fromEntries(QUETES.map(q=>[q.id,q]));
+let qUnl=new Set(), qUnlKey="";
+function debloque(t){
+  if(G.q.tout||DEBUT.includes(t)) return true;
+  const k=Object.keys(G.q.claimed).join(","); if(k!==qUnlKey){ qUnlKey=k; qUnl=new Set(); for(const id in G.q.claimed) (QID[id]&&QID[id].rec.unl||[]).forEach(u=>qUnl.add(u)); }
+  return qUnl.has(t);
+}
+function qVisible(q){ return !G.q.claimed[q.id]&&(q.req||[]).every(r=>G.q.claimed[r]); }
+function qProg(q){ const c=q.cond;
+  if(c.b) return [Math.min(compte(c.b),c.n),c.n];
+  if(c.routes) return [Math.min(G.q.routes||0,c.routes),c.routes];
+  if(c.pop) return [Math.floor(G.pop),c.pop];
+  return [Math.floor(G.res[c.res]),c.n]; }
+function compte(t){ let n=0; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b===t) n++; if(moving&&moving.t===t) n++; return n; }
+function qFait(q){ if(G.q.done[q.id]) return true; const [a,b]=qProg(q); return a>=b; }
+function tickQuetes(){
+  for(const q of QUETES) if(qVisible(q)&&!G.q.done[q.id]&&qFait(q)){
+    G.q.done[q.id]=1; sauver(); notifQuete(q); }
+  majQuetes();
+}
+let nqT=0;
+function notifQuete(q){ const e=$("qnotif"); e.innerHTML=`📜 Quête accomplie : <b>${q.t}</b><br><small>Clique ici pour récupérer ta récompense</small>`; e.classList.add("on"); clearTimeout(nqT); nqT=setTimeout(()=>e.classList.remove("on"),7000); }
+$("qnotif").onclick=()=>{ $("qnotif").classList.remove("on"); ouvrirQuetes(true); };
+function recHTML(r){ const p=[]; if(r.res) p.push(Object.entries(r.res).map(([k,v])=>`${v}${ic(k)}`).join(" ")); if(r.cap) p.push(`+${r.cap} de stock max`);
+  if(r.unl) p.push("Débloque : "+r.unl.map(t=>BLD[t].nom).join(", ")); return p.join(" · "); }
+function recupere(id){ const q=QID[id]; if(!q||!G.q.done[id]||G.q.claimed[id]) return;
+  G.q.claimed[id]=1; const r=q.rec; if(r.cap) G.capBonus=(G.capBonus||0)+r.cap; if(r.res) payer(r.res,+1);
+  toast("Récompense reçue : "+recHTML(r).replace(/<[^>]+>/g,"")); $("qnotif").classList.remove("on"); tickQuetes(); sauver(); refreshUI(); }
+function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; if(on) $("market").style.display="none"; majQuetes(); }
+$("bq").onclick=()=>ouvrirQuetes();
+function majQuetes(){
+  const vis=QUETES.filter(qVisible), prets=vis.filter(q=>G.q.done[q.id]).length, n=$("bqn");
+  n.style.display=prets?"":"none"; n.textContent=prets;
+  const o=$("obj"), nx=vis.find(q=>!G.q.done[q.id]);
+  if(prets){ const q=vis.find(q=>G.q.done[q.id]); o.innerHTML=`📜 Quête accomplie : <b>${q.t}</b> — clique pour récupérer`; o.style.display="block"; }
+  else if(nx){ const [a,b]=qProg(nx); o.innerHTML=`📜 Objectif : <b>${nx.t}</b> (${a}/${b})`; o.style.display="block"; }
+  else o.style.display="none";
+  const e=$("quetes"); if(e.style.display!=="block") return;
+  const fait=Object.keys(G.q.claimed).length;
+  let h=`<button class="x" onclick="ouvrirQuetes(false)">×</button><h3>📜 Journal du royaume</h3><div class="pg">${fait}/${QUETES.length} quêtes accomplies</div>`;
+  for(const q of vis){ const [a,b]=qProg(q), ok=!!G.q.done[q.id];
+    h+=`<div class="q ${ok?"ok":""}"><b>${q.t}</b><div>${q.d}</div><div class="pg">${ok?"Accomplie !":`Progression : ${Math.min(a,b)}/${b}`}</div><div class="rw">Récompense : ${recHTML(q.rec)}</div>${ok?`<button onclick="recupere('${q.id}')">Récupérer</button>`:""}</div>`; }
+  if(!vis.length) h+=`<div class="q"><b>Toutes les quêtes actuelles sont accomplies.</b><div>De nouvelles quêtes arriveront avec le royaume.</div></div>`;
+  e.innerHTML=h;
+}
+$("obj").onclick=()=>ouvrirQuetes(true);
+
 
 // ---------- Caméra ----------
 const cv=document.getElementById('c'), ctx=cv.getContext('2d');
@@ -463,7 +567,7 @@ function zoomAt(f,sx,sy){
   cam.x+=before.x-after.x; cam.y+=before.y-after.y; clampCam();
 }
 
-function centrer(){ const b=G.bld[0]||{i:8,j:8}, c=toWorld(b.i,b.j); cam.x=c.x; cam.y=c.y; }
+function centrer(){ const b=CASTLE?{i:CASTLE.i+.5,j:CASTLE.j+.5}:{i:8,j:8}, c=toWorld(b.i,b.j); cam.x=c.x; cam.y=c.y; }
 // ---------- Entrées ----------
 let sel=null, hover=null, drag=null;
 const ptrs=new Map(); let pinch=0;
@@ -526,7 +630,7 @@ function frame(ts){
   rateT+=dt; saveT+=dt;
   if(rateT>=1){ const gs=Math.max(rateT*Math.max(G.speed,1),1e-6);
     if(G.speed>0){ rates={}; for(const k in stats) rates[k]=stats[k]/gs; }
-    stats={}; rateT=0; refreshUI(); }
+    stats={}; rateT=0; tickQuetes(); refreshUI(); }
   if(saveT>=10){ saveT=0; sauver(); }
   const sp=700/cam.z/60;
   if(keys.has('arrowleft')||keys.has('q')||keys.has('a')) cam.x-=sp;
@@ -555,6 +659,7 @@ function draw(){
       const lx=X(p.x-126), ty=Y(p.y-63), rx=X(p.x+126), by=Y(p.y-63+im.height);
       ctx.drawImage(im,lx,ty,rx-lx+1,by-ty+1);
       if(c.nat) dessinNat(natSpr(c.nat,i,j),p,X,Y);
+      if(c.cst===2) dessinChateau(X,Y);
       if(c.b&&BLD[c.b].nspr) dessinNat(BLD[c.b].nspr,p,X,Y);
       else if(c.b){ const fl=orienteEau(c.b,i,j), d=BLD[c.b], sb=sp(d.spr), o=sb?tex(d.spr):img[d.spr], w=sb?sb.w:d.w, yt=sb?sb.yt:d.yt, k=w/o.width, h=o.height*k;
         const bx=X(p.x-w/2), bt=Y(p.y-yt*k);
@@ -566,6 +671,12 @@ function draw(){
     }
   }
   voileNuit(); dessinParts();
+}
+// Château 2×2 : dessiné une fois, sur la tuile la plus au sud (dernière dans l'ordre de dessin), centré sur le bloc
+function dessinChateau(X,Y){
+  const p=toWorld(CASTLE.i+.5,CASTLE.j+.5), niv=CH(); let n=niv.spr; if(!img[n]&&!(simg[SDIR[saison()]]&&simg[SDIR[saison()]][n])) n=CHATEAU[0].spr;
+  const sb=sp(n), o=sb?tex(n):img[n], w=sb?sb.w:504, yt=sb?sb.yt:297, k=w/o.width, h=o.height*k, bx=X(p.x-w/2), bt=Y(p.y-yt);
+  ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y-yt+h)-bt);
 }
 // Moulin (eau côté SO) et pêcheur (eau côté SE) : on retourne le sprite pour que son eau/ponton touche la rivière voisine
 function orienteEau(t,i,j){
@@ -602,13 +713,14 @@ function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient 
 // ---------- Démarrage ----------
 const imgs=Object.entries(FILES).map(([k,f])=>[k,`assets/${f}.png`]);
 Object.keys(NAT).forEach(n=>imgs.push([n,`assets/nature/${n}.png`]));
+CHATEAU.forEach(c=>imgs.push([c.spr,`assets/batiments/${c.spr}.png`]));
 BORDER.forEach(t=>{ const s=BLD[t].spr; if(s&&!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
   const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=3";
 }))).then(()=>{
   const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
   resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
-  $("load").remove(); refreshUI(); requestAnimationFrame(frame);
+  $("load").remove(); tickQuetes(); refreshUI(); if(!Object.keys(G.q.claimed).length&&!G.q.tout) ouvrirQuetes(true); requestAnimationFrame(frame);
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
 </script>
 </body>
