@@ -82,7 +82,7 @@ Fête des semailles (printemps), fête des moissons (automne), marché de Noël/
 ### 12. Horloge de jeu 🛠️ (basée sur la date réelle)
 Compteur de ticks unique (date = fonction du tick), sauvegardé en local, pausable, vitesse réglable. Base pour saisons, jour/nuit, météo, fêtes.
 
-### 13. Variantes de tuiles par saison 🔍 (teinte en code faite ; vrais sprites : arbres nus, neige, rivière gelée)
+### 13. Variantes de tuiles par saison 🛠️ en partie (sprites hiver : arbres, rochers, sol, rivière gelée, moulin, pêcheur, maison, ferme, champ ; automne/printemps : arbres, herbe, champ ; reste : bâtiments de nuit, automne/printemps, autres bâtiments d'hiver)
 Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code pour limiter le nombre d'assets.
 
 ---
@@ -90,3 +90,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — création de la feuille (saisons, date/heure, thème ruisseau).*
 
 *Journal : 2026-12-20 — saisons réelles (teintes en code, neige/feuilles/pétales, effets : blé, moulin, pêche, scierie), date/heure réelles, jour/nuit, boutons debug Saison/Heure.*
+
+*Journal : 2026-12-20 — sprites saisonniers branchés (assets/saisons/, tools/decoupe_saisons.py) ; teinte automatique en secours.*
