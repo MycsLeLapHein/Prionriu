@@ -14,11 +14,11 @@
 
 ## 2. Direction artistique
 - [x] Palette et style (d'après le GIF et l'emblème) — voir ART.md
-- [x] Retravailler l'emblème du royaume (logo) — assets/ui/embleme.png ; écran titre à faire
+- [x] Retravailler l'emblème du royaume (logo) — assets/ui/embleme.png
 - [x] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI) — ART.md
 - [x] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style — ART.md
-- [ ] Générer et trier les premiers assets (fait : emblème, tuiles terrain ; reste rivière, bâtiments, ressources, UI)
-- [ ] Détourage / découpe en sprites, dossier `assets/` (fait : terrain)
+- [x] Générer et trier les premiers assets (emblème, terrain, rivière, bâtiments, icônes, UI, fond d'écran titre)
+- [x] Détourage / découpe en sprites, dossier `assets/`
 
 ## 3. Prototype technique
 - [ ] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
