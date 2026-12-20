@@ -278,7 +278,7 @@ const SDIR=["printemps","ete","automne","hiver"], simg={};
 const nuitJeu=()=>{ const h=heure(); return h<6.5||h>=20.5; };
 const dossier=()=>nuitJeu()&&saison()!==3?"nuit":SDIR[saison()];   // la nuit : sprites éclairés (sauf en hiver, déjà avec fenêtres allumées)
 function charge(d){ if(!SPR[d]||simg[d]) return; simg[d]={};
-  for(const n in SPR[d]){ const im=new Image(); im.onload=()=>{ simg[d][n]=im; }; im.src=`assets/saisons/${d}/${n}.png?v=7`; } }
+  for(const n in SPR[d]){ const im=new Image(); im.onload=()=>{ simg[d][n]=im; }; im.src=`assets/saisons/${d}/${n}.png?v=8`; } }
 function ensureSeason(){ charge(SDIR[saison()]); if(nuitJeu()) charge("nuit"); }
 function dossierDe(n){ const d=dossier(); if(simg[d]&&simg[d][n]) return d; const e=SDIR[saison()]; return simg[e]&&simg[e][n]?e:null; }
 function sp(n){ const d=dossierDe(n); return d?SPR[d][n]:null; }   // métadonnées si le sprite saisonnier est chargé
@@ -364,7 +364,7 @@ function construire(type,i,j){
   if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return false; }
   payer(cout);
   const c=map[j][i];
-  if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; c.flip=orientationAuto(type,i,j); if(LIEN.has(type)) raccorder(i,j); }
+  if(type==="route"){ c.road=true; G.q.routes=(G.q.routes||0)+1; refreshRoads(i,j); } else { c.b=type; c.flip=orientationAuto(type,i,j); rotPref=null; if(LIEN.has(type)) raccorder(i,j); }
   tickQuetes(); sauver(); refreshUI(); return true;
 }
 function deplacer(i,j){
@@ -374,7 +374,7 @@ function deplacer(i,j){
     moving={t:c.b,i,j,f:c.flip}; c.b=null; c.flip=false; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
   }
   const r=raisonRefus(moving.t,i,j); if(r){ toast(r); return; }
-  c.b=moving.t; c.flip=orientationAuto(moving.t,i,j); if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
+  c.b=moving.t; c.flip=orientationAuto(moving.t,i,j); rotPref=null; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
@@ -429,7 +429,8 @@ function majRes(){
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
+  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":"Porte : inversée"; }
+    if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
 const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
 function construireMenu(){
@@ -438,7 +439,7 @@ function construireMenu(){
     b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>{ if(t==="pivoter"){ pivoter(); refreshUI(); return; } if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); };
   BORDER.forEach(t=>add(t,BLD[t].nom,BLD[t].nspr?`assets/nature/${BLD[t].nspr}.png`:`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
   add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
-  add("pivoter","Pivoter (R)","assets/ui/bouton_normal.png",{},"Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
+  add("pivoter","Porte : Auto","assets/ui/bouton_normal.png",{},"Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
   add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
   add("demolir","Démolir","assets/ui/bouton_appui.png",{},"Détruit un bâtiment ou un chemin (50 % rendus).");
   const x=m.lastChild; x.querySelector("img").style.opacity=.7;
@@ -711,13 +712,20 @@ const LIEN=new Set(["maison","ferme","marche","entrepot","scierie","carriere"]);
 let rotPref=null;   // null = auto, false = porte SE, true = porte SO
 function distRoute(i,j,dx,dy){ for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return 99;
     if(o.road||o.k==="pont") return k; if(o.b||o.nat||o.cst||isWater(o)||o.k==="falaise"||o.k==="champ") return 99; } return 99; }
-function orientationAuto(t,i,j){ if(!LIEN.has(t)) return false; if(rotPref!==null) return rotPref; return distRoute(i,j,0,1)<distRoute(i,j,1,0); }
+// Côté de la porte du sprite normal (non miroir) : l'entrepôt a sa porte sur la face SO, les autres sur la face SE. Le miroir la change de côté.
+const PORTE_NATIVE={entrepot:"SW"};
+const porteNative=t=>PORTE_NATIVE[t]||"SE";
+const porteDe=(t,flip)=>flip?(porteNative(t)==="SE"?"SW":"SE"):porteNative(t);
+// la porte reste toujours sur une face visible (SE ou SO), jamais vers le nord ; sans chemin proche, on garde le sens d'origine
+function orientationAuto(t,i,j){ if(!LIEN.has(t)) return false; if(rotPref!==null) return rotPref;
+  const dSE=distRoute(i,j,1,0), dSW=distRoute(i,j,0,1); if(dSE>=99&&dSW>=99) return false;
+  const voulu=dSW<dSE?"SW":"SE"; return voulu!==porteNative(t); }
 function pivoter(){
   if(sel&&!tool){ const c=cell(sel.i,sel.j); if(c&&c.b&&LIEN.has(c.b)){ c.flip=!c.flip; raccorder(sel.i,sel.j); sauver(); toast("Bâtiment pivoté"); return; } }
   rotPref=rotPref===null?false:rotPref===false?true:null;
-  toast("Orientation de la porte : "+(rotPref===null?"automatique (vers le chemin)":rotPref?"sud-ouest":"sud-est")); }
+  toast("Orientation de la porte : "+(rotPref===null?"automatique (vers le chemin, face visible)":"sens inversé pour la prochaine pose")); refreshUI(); }
 function raccorder(i,j){
-  const c0=cell(i,j), dx=c0&&c0.flip?0:1, dy=c0&&c0.flip?1:0;
+  const c0=cell(i,j), sw=c0&&porteDe(c0.b,c0.flip)==='SW', dx=sw?0:1, dy=sw?1:0;
   for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return;
     if(o.road||o.k==="pont"){ for(let m=1;m<k;m++){ const q=cell(i+dx*m,j+dy*m); q.road=true; q.plein=true; refreshRoads(i+dx*m,j+dy*m); } return; }
     if(o.b||o.nat||isWater(o)||o.k==="falaise"||o.k==="champ") return; }
