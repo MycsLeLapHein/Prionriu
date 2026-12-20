@@ -49,7 +49,7 @@
 // ---------- Constantes ----------
 const TW = 252, STEP_X = 126, STEP_Y = 63; // tuile 252×144 : losange 252×126 + 18 d'épaisseur
 const N = 22;                              // carte N×N
-const SAVE_KEY = "prionriu_save_v1";
+const SAVE_KEY = "prionriu_save_v2";
 const DAY = 60;                            // 1 jour = 60 s de jeu
 const RES = ["bois","ble","pierre","or","farine","poisson"];
 const RNAME = {bois:"Bois",ble:"Blé",pierre:"Pierre",or:"Or",farine:"Farine",poisson:"Poisson"};
@@ -87,9 +87,11 @@ const img = {};
 const NAT = {chene1:[126,225,254,226],chene2:[126,226,253,227],chene3:[126,234,253,235],chene_dense:[139,242,272,243],
   pin1:[126,225,254,226],pin2:[126,249,254,250],pin3:[126,248,254,249],pin_dense:[127.5,248,257,249],
   jeunes_arbres:[125.5,172,252,173],roche1:[126.4,149.3,254,150],roche2:[126,145,254,146],roche3:[126.4,150.2,254,151],
-  roche_falaise:[127.3,145.8,255,147],cailloux:[126.4,126,253,127]};
+  roche_falaise:[127.3,145.8,255,147],cailloux:[126.4,126,253,127],
+  mine:[126.4,149.3,254,150],minerai:[126.4,149.3,254,150],buisson:[126.5,150,253,151],souches:[126,147,253,148],tronc:[126,146,253,147]};
+const NATNOM = {arbre:"Arbres",rocher:"Rochers",minerai:"Filon de minerai",buisson:"Buisson",souches:"Souches",tronc:"Tronc tombé"};
 const VAR = {arbre:["chene1","chene2","chene3","pin1","pin2","pin3","chene1","pin1","chene_dense","pin_dense"], rocher:["roche1","roche2","roche3","roche1","roche2","roche3","roche_falaise"]};
-const natSpr=(kind,i,j)=>{ const v=VAR[kind]; return v[Math.floor(hash(i+11,j+7)*v.length)]; };
+const natSpr=(kind,i,j)=>{ if(kind==="minerai") return hash(i+5,j+3)<.5?"minerai":"mine"; if(!VAR[kind]) return kind; const v=VAR[kind]; return v[Math.floor(hash(i+11,j+7)*v.length)]; };
 
 // ---------- Carte ----------
 // directions (voisins) : NW=(-1,0) NE=(0,-1) SE=(+1,0) SW=(0,+1)
@@ -98,45 +100,71 @@ const map = [];   // map[j][i] = {k, ground, road, b}
 const key = (i,j)=>i+","+j;
 const inMap = (i,j)=>i>=0&&j>=0&&i<N&&j<N;
 const cell = (i,j)=>inMap(i,j)?map[j][i]:null;
-function hash(i,j){ let h=(i*374761393 + j*668265263)^0x5bd1e995; h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967296; }
+let SEED=1, START=[];
+function rngSeed(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hash(i,j){ let h=(i*374761393 + j*668265263 + SEED*1274126177)^0x5bd1e995; h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967296; }
 const isWater = c=>c&&(c.k==="riviere"||c.k==="source"||c.k==="lac"||c.k==="pont");
 
-function buildMap(){
-  const river = new Set(), bridge = new Set(), rspecial = {};
-  const rv = [[6,1,'source'],[6,2],[6,3],[6,4],[7,4],[8,4],[9,4],[9,5],[9,6],[9,7],[10,7],[11,7],[11,8],[11,9],[12,9],[13,9],[14,9],[14,10],[14,11],[14,12,'lac']];
-  rv.forEach(([i,j,t])=>{river.add(key(i,j)); if(t) rspecial[key(i,j)]=t;});
-  const road = new Set();
-  for(let i=3;i<=16;i++) road.add(key(i,6));
-  for(let j=6;j<=17;j++) road.add(key(3,j));
-  for(let i=0;i<=8;i++) road.add(key(i,12));
-  bridge.add(key(9,6));
+function buildMap(seed){
+  SEED=seed; const rnd=rngSeed(seed*7919+13), ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+  // --- rivière aléatoire : de la source jusqu'au lac, en escalier avec de longs tronçons droits
+  const rk=new Map(); let ci=ri(3,9), cj=1; const ti=ri(11,17), tj=ri(11,16);
+  const path=[[ci,cj]]; let last="j";
+  while(ci!==ti||cj!==tj){
+    const di=ti-ci, dj=tj-cj; let m;
+    if(path.length===1) m="j"; else if(di===0) m="j"; else if(dj===0) m="i";
+    else if(rnd()<.62) m=last; else m=rnd()<Math.abs(di)/(Math.abs(di)+Math.abs(dj))?"i":"j";
+    if(m==="i"&&di===0) m="j"; if(m==="j"&&dj===0) m="i";
+    if(m==="i") ci+=Math.sign(di); else cj++;
+    last=m; path.push([ci,cj]);
+  }
+  path.forEach(([i,j],n)=>rk.set(key(i,j),n===0?"source":n===path.length-1?"lac":"riviere"));
   for(let j=0;j<N;j++){ map[j]=[]; for(let i=0;i<N;i++){
     const k=key(i,j), r=hash(i,j);
     const c={k:"herbe", ground:null, road:false, b:null, nat:null, v:r<.08?"herbe_fleurie":"herbe"+(1+Math.floor(r*3.99)%3)};
     if(r<.08) c.k="herbe_fleurie";
-    const has=(di,dj)=>river.has(key(i+di,j+dj));
-    if(river.has(k)){
-      c.k="riviere";
+    const has=(di,dj)=>rk.has(key(i+di,j+dj));
+    if(rk.has(k)){
+      const t=rk.get(k); c.k=t;
       const n={}; for(const d in DIRS) n[d]=has(...DIRS[d]);
-      if(rspecial[k]==='source'){ c.v="source"; c.k="source"; }
-      else if(rspecial[k]==='lac'){ c.v="lac"; c.k="lac"; }
-      else if(bridge.has(k)){ c.v="pont"; c.k="pont"; }
+      if(t==="source") c.v="source"; else if(t==="lac") c.v="lac";
       else if(n.NW&&n.SE) c.v="droit_a";
       else if(n.NE&&n.SW) c.v="droit_b";
       else if(n.NW&&n.NE) c.v="coude_1";
       else if(n.NE&&n.SE) c.v="coude_2";
       else if(n.SE&&n.SW) c.v="coude_3";
       else if(n.NW&&n.SW) c.v="coude_4";
-    } else if(road.has(k)) c.road=true;
-    if(i>=4&&i<=6&&j>=14&&j<=16 && !c.road){ c.k="champ"; c.v="champ"; }
+    }
     if(i===N-1||j===N-1){ c.k="falaise"; c.v=(i===N-1&&j===N-1)?"falaise_coin":"falaise"; }
     map[j][i]=c;
   }}
-  // nature : forêts et rochers naturels (zones fixes)
-  const zone=(i0,i1,j0,j1,p,t)=>{ for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const c=map[j][i];
-    if(c.k.startsWith("herbe")&&!c.road&&!c.nat&&hash(i*7+3,j*5+1)<p) c.nat=t; } };
-  zone(12,19,1,5,.6,"arbre"); zone(0,3,14,19,.55,"arbre"); zone(13,17,15,19,.35,"arbre");
-  zone(17,20,8,13,.55,"rocher"); zone(0,3,1,4,.55,"rocher");
+  // --- chemins : ils s'arrêtent devant l'eau, sauf un pont sur un tronçon droit
+  const roadH=(j,i0,i1)=>{ for(let i=i0;i<=i1;i++){ const c=map[j][i];
+      if(c.k==="riviere"&&c.v==="droit_b"){ c.v="pont"; c.k="pont"; continue; }
+      if(c.k!=="herbe"&&c.k!=="herbe_fleurie") break; c.road=true; } };
+  const jr=ri(5,7), ic=ri(2,4), jr2=ri(11,13);
+  roadH(jr,0,N-3);
+  for(let j=jr;j<=N-3;j++){ const c=map[j][ic]; if(c.k!=="herbe"&&c.k!=="herbe_fleurie") break; c.road=true; }
+  roadH(jr2,0,ic+5);
+  // --- départ : moulin au bord de la rivière, près du centre, et quelques bâtiments autour
+  const libre=(i,j)=>{ const c=cell(i,j); return c&&(c.k==="herbe"||c.k==="herbe_fleurie")&&!c.road&&!c.b; };
+  const pres=(i,j,k)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&o.k===k; });
+  let best=null,bd=1e9;
+  for(let j=3;j<N-3;j++) for(let i=3;i<N-3;i++) if(libre(i,j)&&pres(i,j,"riviere")){ const d=Math.hypot(i-9,j-9)+rnd()*2; if(d<bd){bd=d;best=[i,j];} }
+  if(!best) best=[8,8];
+  START=[{i:best[0],j:best[1],t:"moulin_eau"}]; map[best[1]][best[0]].b="moulin_eau";
+  const autour=[]; for(let j=2;j<N-2;j++) for(let i=2;i<N-2;i++) if(libre(i,j)&&!pres(i,j,"riviere")&&!pres(i,j,"lac")&&!pres(i,j,"pont")) autour.push([i,j,Math.hypot(i-best[0],j-best[1])+rnd()*1.5]);
+  autour.sort((a,b)=>a[2]-b[2]);
+  ["maison","maison","marche","champ_ble"].forEach((t,n)=>{ const q=autour.find(a=>libre(a[0],a[1])&&a[2]>=2); if(q){ START.push({i:q[0],j:q[1],t}); map[q[1]][q[0]].b=t; } });
+  // --- nature aléatoire : forêts, rochers et filons en amas, plus un peu de décor
+  const dMoulin=(i,j)=>Math.hypot(i-best[0],j-best[1]);
+  const amas=(n,rmin,rmax,kinds,forceDist)=>{ for(let q=0;q<n;q++){
+      let ci,cj,t=0; do{ ci=ri(1,N-3); cj=ri(1,N-3); t++; }while(t<80&&(dMoulin(ci,cj)<5||(q===0&&(dMoulin(ci,cj)>8||dMoulin(ci,cj)<5))));
+      const rad=ri(rmin,rmax);
+      for(let j=cj-rad;j<=cj+rad;j++) for(let i=ci-rad;i<=ci+rad;i++){ const c=cell(i,j); if(!c||c.nat||c.b||c.road||!libre(i,j)||dMoulin(i,j)<2.5) continue;
+        const d=Math.hypot(i-ci,j-cj); if(rnd()<.8*(1-d/(rad+1))) c.nat=kinds(); } } };
+  amas(ri(3,4),2,4,()=>"arbre"); amas(ri(2,3),1,3,()=>rnd()<.12?"minerai":"rocher");
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(libre(i,j)&&!c.nat&&dMoulin(i,j)>2&&rnd()<.03) c.nat=["buisson","souches","tronc"][ri(0,2)]; }
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
 }
 function roadGround(i,j){ // recalcule le dessin d'un chemin selon ses voisins
@@ -154,9 +182,9 @@ const toWorld=(i,j)=>({x:(i-j)*STEP_X, y:(i+j)*STEP_Y+63});   // centre du losan
 // ---------- État du jeu ----------
 let G; // {res, pop, t, speed, bld:[{i,j,t}]}
 function neuf(){
-  return {res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1,
-    bld:[{i:5,j:5,t:"maison"},{i:5,j:8,t:"maison"},{i:8,j:5,t:"moulin_eau"},{i:7,j:8,t:"marche"},{i:5,j:15,t:"champ_ble"}], roads:null};
+  return {seed:SEED, res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1, bld:START.map(b=>({...b})), roads:null};
 }
+function nouvellePartie(){ const seed=Math.floor(Math.random()*99998)+1; buildMap(seed); appliquer(neuf()); }
 function appliquer(g){
   G=g;
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].b=null;
@@ -180,7 +208,7 @@ function sauver(){
 }
 function charger(){
   try{ const s=localStorage.getItem(SAVE_KEY); if(!s) return null; const g=JSON.parse(s);
-    if(!g||!g.res||!Array.isArray(g.bld)) return null;
+    if(!g||!g.res||!Array.isArray(g.bld)||typeof g.seed!=="number") return null;
     RES.forEach(k=>{ if(typeof g.res[k]!=="number") g.res[k]=0; }); return g; }catch(e){ return null; }
 }
 
@@ -194,12 +222,12 @@ function peutPayer(c){ return Object.entries(c).every(([k,v])=>G.res[k]>=v); }
 function payer(c,sign=-1){ for(const k in c) G.res[k]=Math.max(0,Math.min(capStock(),G.res[k]+sign*c[k])); }
 function proche(i,j,r,k){ let n=0;
   for(let dj=-r;dj<=r;dj++) for(let di=-r;di<=r;di++){ const c=cell(i+di,j+dj); if(!c) continue;
-    if(k==="champ_ble"?c.b==="champ_ble":k==="arbre"?(c.nat==="arbre"||c.b==="bosquet"):(c.nat==="rocher"||c.b==="cailloux")) n++; }
+    if(k==="champ_ble"?c.b==="champ_ble":k==="arbre"?(c.nat==="arbre"||c.b==="bosquet"):(c.nat==="rocher"||c.nat==="minerai"||c.b==="cailloux")) n++; }
   return n; }
 const actif=(t,i,j)=>{ const b=BLD[t].besoin; return !b||proche(i,j,b.r,b.k)>0; };
 function raisonRefus(type,i,j){
   const c=cell(i,j); if(!c) return "Hors de la carte";
-  if(c.nat) return (c.nat==="arbre"?"Un arbre occupe la tuile":"Un rocher occupe la tuile")+" (outil Démolir pour défricher)";
+  if(c.nat) return NATNOM[c.nat]+" : tuile occupée (outil Démolir pour défricher)";
   if(c.b) return "Tuile déjà occupée";
   if(c.road) return "Un chemin occupe la tuile";
   if(isWater(c)) return "On ne construit pas sur l'eau";
@@ -232,7 +260,7 @@ function deplacer(i,j){
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
-  if(c.nat){ const k=c.nat==="arbre"?"bois":"pierre"; payer({[k]:3},+1); c.nat=null; toast("Défriché (+3 "+RNAME[k].toLowerCase()+")"); }
+  if(c.nat){ const g=c.nat==="arbre"?{bois:3}:c.nat==="rocher"?{pierre:3}:c.nat==="minerai"?{pierre:5,or:3}:{bois:1}; payer(g,+1); c.nat=null; toast("Défriché ("+Object.entries(g).map(([k,v])=>"+"+v+" "+RNAME[k].toLowerCase()).join(", ")+")"); }
   else if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
   else if(c.road){ c.road=false; refreshRoads(i,j); toast("Chemin retiré"); }
   else return;
@@ -304,7 +332,7 @@ function majSide(){
   const t=hover&&!sel? hover : sel;
   if(!t){ e.style.display="none"; return; }
   const c=map[t.j][t.i]; let h=`<h3>${c.b?BLD[c.b].nom:c.road?"Chemin de terre":NAMES[c.k]||c.k}</h3><div class="m">Tuile (${t.i}, ${t.j})</div>`;
-  if(c.nat) h=`<h3>${c.nat==="arbre"?"Arbres":"Rochers"}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>Ressource naturelle : alimente une ${c.nat==="arbre"?"scierie":"carrière"} proche. « Démolir » pour défricher.</div>`;
+  if(c.nat) h=`<h3>${NATNOM[c.nat]}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>${c.nat==="arbre"?"Alimente une scierie proche.":c.nat==="rocher"||c.nat==="minerai"?"Alimente une carrière proche.":"Décor naturel."} « Démolir » pour défricher.</div>`;
   if(c.b){ const d=BLD[c.b]; h+=`<div>${d.desc}</div>`;
     if(d.besoin&&!actif(c.b,t.i,t.j)) h+=`<div style="color:#ff9a80">⚠ Inactif : ${d.besoin.msg}</div>`;
     if(d.prod||d.moud){ const m=multi(t.i,t.j); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}</div>`;
@@ -335,7 +363,7 @@ let nouvT=0;
 $("bnew").onclick=()=>{
   if(!nouvT){ $("bnew").textContent="Sûr ? Re-clique"; nouvT=setTimeout(()=>{nouvT=0;$("bnew").textContent="Nouvelle partie";},3000); return; }
   clearTimeout(nouvT); nouvT=0; $("bnew").textContent="Nouvelle partie";
-  localStorage.removeItem(SAVE_KEY); buildMap(); appliquer(neuf()); sel=null; choisir(null); refreshUI(); toast("Nouvelle partie");
+  localStorage.removeItem(SAVE_KEY); nouvellePartie(); centrer(); sel=null; choisir(null); refreshUI(); toast("Nouvelle partie");
 };
 
 // ---------- Caméra ----------
@@ -361,6 +389,7 @@ function zoomAt(f,sx,sy){
   cam.x+=before.x-after.x; cam.y+=before.y-after.y; clampCam();
 }
 
+function centrer(){ const b=G.bld[0]||{i:8,j:8}, c=toWorld(b.i,b.j); cam.x=c.x; cam.y=c.y; }
 // ---------- Entrées ----------
 let sel=null, hover=null, drag=null;
 const ptrs=new Map(); let pinch=0;
@@ -485,8 +514,8 @@ BORDER.forEach(t=>{ const s=BLD[t].spr; if(s&&!imgs.some(x=>x[0]===s)) imgs.push
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
   const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=3";
 }))).then(()=>{
-  buildMap(); appliquer(charger()||neuf()); resize(); construireMenu();
-  const c=toWorld(8,8); cam.x=c.x; cam.y=c.y; cam.z=Math.min(.8,Math.max(.35,W/2600));
+  const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
+  resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
   $("load").remove(); refreshUI(); requestAnimationFrame(frame);
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
 </script>
