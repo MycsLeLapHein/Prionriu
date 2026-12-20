@@ -771,7 +771,11 @@ CHATEAU.forEach(c=>imgs.push([c.spr,`assets/batiments/${c.spr}.png`]));
 imgs.push(["drapeau_chateau","assets/batiments/drapeau_chateau.png"]);
 BORDER.forEach(t=>{ const s=BLD[t].spr; if(s&&!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
-  const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=7";
+  // chargement tolérant : 2 nouvelles tentatives, puis une image vide de remplacement (le jeu démarre quand même)
+  let essai=0; const v=m=>src+"?v=8"+(m?"&r="+m+Date.now():"");
+  const tente=()=>{ const im=new Image(); im.onload=()=>{img[k]=im;res();};
+    im.onerror=()=>{ if(++essai<=2) setTimeout(tente,300*essai); else { console.warn("sprite manquant :",src); const c=document.createElement("canvas"); c.width=252; c.height=144; img[k]=c; res(); } };
+    im.src=v(essai); }; tente();
 }))).then(()=>{
   const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
   resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
