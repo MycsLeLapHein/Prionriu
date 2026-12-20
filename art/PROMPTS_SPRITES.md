@@ -42,3 +42,6 @@ Variantes : redemander avec « tunic green / ochre / purple, brown / blond / gre
 - Découpage : largeur ÷ colonnes, hauteur ÷ lignes ; fond vert #00FF00 rendu transparent ; chaque pose est recadrée et posée par le bas, centrée.
 - Tailles en jeu : villageois ≈ 58 px de haut (monde), canard 20, lapin 26, renard 30, oiseau 22, papillon 16 (échelle déduite de la pose la plus haute de la planche).
 - Pour tester : déposer un fichier dans `assets/vie/` et recharger la page (vider le cache si besoin).
+
+## État (20/12)
+Planches générées par Mycs, nettoyées (fond vert détouré, ombres/planches parasites retirées, poses choisies et réassemblées en 4 poses) : villageois ×5 (rouge, vert, jaune, violet, rose), canard, lapin, renard, oiseau, papillon dans `assets/vie/`. Script de nettoyage : `tools/vie_build.py` (+ `tools/vie_pack.py`), à relancer si on régénère une planche (sources dans `/tmp/up` à adapter).
