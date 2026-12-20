@@ -760,10 +760,10 @@ function majVie(dt){
   VIE.sync-=dt; if(VIE.sync<=0){ VIE.sync=2; syncVie(); }
   const sv=Math.min(G.speed,3), d=dt*sv, nuit=nuitJeu();
   // fumée des cheminées
-  VIE.fum+=d; if(VIE.fum>.4){ VIE.fum=0; const s=saison(), taux=[.6,.15,.7,1][s]*(nuit?1.8:1);
+  VIE.fum+=d; if(VIE.fum>.4){ VIE.fum=0; const s=saison(), taux=[.35,.1,.4,.6][s]*(nuit?1.8:1);
     if(VIE.puffs.length<50) for(const m of listeBat(t=>t==="maison")){ if(Math.random()<taux){ const c=cell(m.i,m.j), p=toWorld(m.i,m.j), sb=sp("maison1"), yt=sb?sb.yt:138;
-      VIE.puffs.push({x:p.x+(c.flip?-1:1)*34,y:p.y-yt*.62,a:0,l:3.5+Math.random()*1.5,vx:(Math.random()-.3)*8}); } } }
-  for(const f of VIE.puffs){ f.a+=d; f.y-=14*d; f.x+=f.vx*d; } VIE.puffs=VIE.puffs.filter(f=>f.a<f.l);
+      VIE.puffs.push({x:p.x+(c.flip?-1:1)*34,y:p.y-yt*.62,a:0,l:(VIMG.fumee&&VIMG.fumee.length?5.5:3.5)+Math.random()*1.5,vx:(Math.random()-.3)*8,sv:Math.floor(Math.random()*9),fl:Math.random()<.5?1:-1}); } } }
+  const fsp=VIMG.fumee&&VIMG.fumee.length; for(const f of VIE.puffs){ f.a+=d; f.y-=(fsp?3:14)*d; f.x+=f.vx*(fsp?.25:1)*d; } VIE.puffs=VIE.puffs.filter(f=>f.a<f.l);
   for(const e of VIE.vill){
     e.ph+=d*9;
     if(e.role==="vil"){
@@ -815,9 +815,9 @@ function choisir_(e){
 function rc(X,Y,cx,cy,s,U,gx,gy,gw,gh,col){ ctx.fillStyle=col; const x=cx+(s>0?gx:-gx-gw)*U, y=cy+gy*U, x2=X(x+gw*U), y2=Y(y+gh*U); ctx.fillRect(X(x),Y(y),Math.max(1,x2-X(x)),Math.max(1,y2-Y(y))); }
 function ombre(X,Y,cx,cy,w){ ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(X(cx),Y(cy),Math.max(1,X(cx+w)-X(cx)),Math.max(1,Y(cy+w*.35)-Y(cy)),0,0,6.3); ctx.fill(); }
 // Sprites optionnels (assets/vie/*.png, planches de N poses, fond vert #00FF00) : s'ils sont absents, on garde le dessin par code
-const VSPR={villageois:{n:4,h:58,lignes:2},canard:{n:4,h:26},lapin:{n:4,h:30},renard:{n:4,h:34},oiseau:{n:4,h:30},papillon:{n:4,h:22}};
+const VSPR={villageois:{n:4,h:58,lignes:2},canard:{n:4,h:26},lapin:{n:4,h:30},renard:{n:4,h:34},oiseau:{n:4,h:30},papillon:{n:4,h:22},fumee:{n:8,h:62,fixe:true}};
 const VIMG={};   // nom -> [{poses:[canvas...]}...] (plusieurs variantes possibles)
-function decoupePlanche(im,n,lignes){ const W0=im.width,H0=im.height,cw=Math.floor(W0/n),ch=Math.floor(H0/(lignes||1));
+function decoupePlanche(im,n,lignes,fixe){ const W0=im.width,H0=im.height,cw=Math.floor(W0/n),ch=Math.floor(H0/(lignes||1));
   const src=document.createElement("canvas"); src.width=W0; src.height=H0; const sc=src.getContext("2d",{willReadFrequently:true}); sc.drawImage(im,0,0);
   const d=sc.getImageData(0,0,W0,H0), a=d.data;
   const dejaAlpha=a[3]<255||a[(W0-1)*4+3]<255;   // planche déjà détourée : ne pas toucher aux verts (tête du canard)
@@ -826,12 +826,13 @@ function decoupePlanche(im,n,lignes){ const W0=im.width,H0=im.height,cw=Math.flo
   const rows=[]; let mh=0;
   for(let l=0;l<(lignes||1);l++){ const row=[]; for(let k=0;k<n;k++){ const fd=sc.getImageData(k*cw,l*ch,cw,ch).data; let x0=cw,x1=-1,y0=ch,y1=-1;
       for(let y=0;y<ch;y++) for(let x=0;x<cw;x++) if(fd[(y*cw+x)*4+3]>40){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      if(fixe){ const c=document.createElement("canvas"); c.width=cw; c.height=ch; c.getContext("2d").drawImage(src,k*cw,l*ch,cw,ch,0,0,cw,ch); row.push(c); mh=ch; continue; }
       if(x1<0){ row.push(null); continue; } const c=document.createElement("canvas"); c.width=x1-x0+1; c.height=y1-y0+1; c.getContext("2d").drawImage(src,k*cw+x0,l*ch+y0,c.width,c.height,0,0,c.width,c.height); row.push(c); mh=Math.max(mh,c.height); }
     rows.push(row); }
   return {rows,mh}; }
 const VICO={};
 function chargeVie(){ for(const k of RES){ const im=new Image(); im.onload=()=>{VICO[k]=im;}; im.src=`assets/icones/${k}.png`; } for(const [nom,df] of Object.entries(VSPR)){ VIMG[nom]=[];
-    for(const suf of ["","1","2","3","4"]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
+    for(const suf of ["","1","2","3","4"]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes,df.fixe); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
       im.src=`assets/vie/${nom}${suf}.png`; } } }
 function sprVie(nom,e,fr,ligne,cx,cy,s,X,Y){ const L=VIMG[nom]; if(!L||!L.length) return false; const v=L[(e.vi||0)%L.length], row=v.rows[Math.min(ligne||0,v.rows.length-1)], c=row[fr%row.length]||row.find(Boolean); if(!c) return false;
   const k=VSPR[nom].h/v.mh, w=c.width*k, h=c.height*k, x=cx-w/2, y=cy-h;
@@ -877,7 +878,8 @@ function dessinAir(X,Y){
     else if(e.k==="oiseau"){ const U=3, a=Math.sin(e.ph)*3, y=e.y; ctx.fillStyle="rgba(0,0,0,.13)"; ctx.fillRect(X(e.x-4*U),Y(y+120),Math.max(1,X(e.x+4*U)-X(e.x-4*U)),Math.max(1,Y(y+122)-Y(y+120)));
       rc(X,Y,e.x,y,e.d,U,-1,-1,3,1.4,e.c); rc(X,Y,e.x,y,e.d,U,-4,-1-a,3,1,e.c); rc(X,Y,e.x,y,e.d,U,2,-1-a,3,1,e.c); rc(X,Y,e.x,y,e.d,U,2.4,-1.8,1.4,1.2,e.c); }
   }
-  for(const f of VIE.puffs){ const t=f.a/f.l, r=7+t*20; ctx.globalAlpha=.85*(1-t*t); ctx.fillStyle="#d9d6d0";
+  const fsp=VIMG.fumee&&VIMG.fumee.length;
+  for(const f of VIE.puffs){ const t=f.a/f.l; if(fsp){ ctx.globalAlpha=.92; sprVie("fumee",{vi:f.sv},Math.min(7,Math.floor(t*8)),0,f.x,f.y,f.fl,X,Y); ctx.globalAlpha=1; continue; } const  r=7+t*20; ctx.globalAlpha=.85*(1-t*t); ctx.fillStyle="#d9d6d0";
     const rx=Math.max(1,X(f.x+r)-X(f.x)), ry=Math.max(1,Y(f.y+r)-Y(f.y)); ctx.beginPath(); ctx.ellipse(X(f.x),Y(f.y),rx,ry,0,0,6.3); ctx.fill();
     // traits sombres : contour partiel en bas à droite + quelques hachures
     ctx.strokeStyle="#3a3631"; ctx.lineWidth=Math.max(1,rx*.12); ctx.beginPath(); ctx.ellipse(X(f.x),Y(f.y),rx,ry,0,-.3,1.9); ctx.stroke();
