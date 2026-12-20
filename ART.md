@@ -57,3 +57,9 @@ Références : `BasePrionriu.gif` (tuiles losanges ocre/olive, rivière bleue, b
 - Toujours joindre le **même** premier asset validé (ex. la planche de tuiles) comme image de référence pour garder le style.
 - Générer par **planches**, puis découper (étape 6) ; refaire une planche entière plutôt que corriger un sprite.
 - Déposer les fichiers triés dans `assets/<catégorie>/` (nom en minuscules, sans accents).
+
+## Prompts nature (remplacent les placeholders dessinés en code)
+Coller le préfixe de style ci-dessus, joindre une planche déjà validée en référence.
+
+14. **Planche d'arbres et forêt** : « Sprite sheet of isometric forest props, each fitting ONE diamond tile 252×126 px (base centered): oak tree cluster ×3 variants, pine cluster ×3 variants, dense forest tile, young saplings tile (planted tree field), tree stump and cut logs tile. Same palette (forest greens #3F7D2E #2D5E22 #1E4318, bark #8A5A32), soft shadow bottom-right, transparent or #00FF00 background, 4×3 grid evenly spaced. »
+15. **Planche de rochers et cailloux** : « Sprite sheet of isometric rock props, each fitting ONE diamond tile 252×126 px: large boulder cluster ×3 variants, grey rock outcrop, scattered pebbles / stone field tile (quarry field), small rubble pile, grey-stone mining spot. Stone palette #BFB59C #8F866F #5C5646, thin dark-brown outlines, soft shadow bottom-right, transparent or #00FF00 background, 4×2 grid. »

@@ -69,15 +69,17 @@ const FILES = {
 const BLD = {
   maison:    {nom:"Maison",       spr:"maison1",w:252,yt:167, cout:{bois:15,pierre:5},  desc:"Loge 4 habitants.", loge:4},
   champ_ble: {nom:"Champ de blé", spr:"champ_ble",w:252,yt:116, cout:{bois:8},            desc:"Produit du blé.", prod:{ble:.14}, sur:["herbe","champ"]},
-  ferme:     {nom:"Ferme",        spr:"ferme",w:252,yt:159, cout:{bois:30,or:10},     desc:"Produit du blé.", prod:{ble:.30}},
+  ferme:     {besoin:{k:"champ_ble",r:3,msg:"Une ferme exige un champ de blé à moins de 3 tuiles : pose d'abord un champ"},nom:"Ferme",        spr:"ferme",w:252,yt:159, cout:{bois:30,or:10},     desc:"Produit du blé.", prod:{ble:.30}},
   moulin_eau:{nom:"Moulin à eau", spr:"moulin_eau",w:280,yt:330, cout:{bois:40,pierre:20}, desc:"Au bord de l'eau : 0,4 blé → 0,2 farine /s.", eau:true, moud:{ble:.4,farine:.2}},
   pecheur:   {nom:"Pêcheur",      spr:"pecheur",w:280,yt:278, cout:{bois:20},           desc:"Au bord de l'eau : pêche du poisson.", eau:true, prod:{poisson:.22}},
-  scierie:   {nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
-  carriere:  {nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
+  scierie:   {besoin:{k:"arbre",r:4,msg:"Une scierie exige des arbres à moins de 4 tuiles (arbres naturels ou champ d'arbres)"},nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
+  carriere:  {besoin:{k:"rocher",r:4,msg:"Une carrière exige des rochers à moins de 4 tuiles (rochers naturels ou champ de cailloux)"},nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
   marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
+  bosquet:   {nom:"Champ d'arbres",proc:"arbre", w:252,yt:0, cout:{bois:10},     desc:"Arbres plantés : alimentent une scierie proche."},
+  cailloux:  {nom:"Champ de cailloux",proc:"rocher",w:252,yt:0, cout:{bois:10,or:5}, desc:"Pierriers : alimentent une carrière proche."},
   entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
 };
-const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","scierie","carriere","marche","entrepot"];
+const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","bosquet","scierie","cailloux","carriere","marche","entrepot"];
 const ROAD_COST = {pierre:1,bois:1};
 const PRIX = {bois:2,ble:2,pierre:4,farine:6,poisson:3};  // or par unité (vente) ; achat ×1,5
 const img = {};
@@ -103,7 +105,7 @@ function buildMap(){
   bridge.add(key(9,6));
   for(let j=0;j<N;j++){ map[j]=[]; for(let i=0;i<N;i++){
     const k=key(i,j), r=hash(i,j);
-    const c={k:"herbe", ground:null, road:false, b:null, v:r<.08?"herbe_fleurie":"herbe"+(1+Math.floor(r*3.99)%3)};
+    const c={k:"herbe", ground:null, road:false, b:null, nat:null, v:r<.08?"herbe_fleurie":"herbe"+(1+Math.floor(r*3.99)%3)};
     if(r<.08) c.k="herbe_fleurie";
     const has=(di,dj)=>river.has(key(i+di,j+dj));
     if(river.has(k)){
@@ -123,6 +125,11 @@ function buildMap(){
     if(i===N-1||j===N-1){ c.k="falaise"; c.v=(i===N-1&&j===N-1)?"falaise_coin":"falaise"; }
     map[j][i]=c;
   }}
+  // nature : forêts et rochers naturels (zones fixes)
+  const zone=(i0,i1,j0,j1,p,t)=>{ for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const c=map[j][i];
+    if(c.k.startsWith("herbe")&&!c.road&&!c.nat&&hash(i*7+3,j*5+1)<p) c.nat=t; } };
+  zone(12,19,1,5,.6,"arbre"); zone(0,3,14,19,.55,"arbre"); zone(13,17,15,19,.35,"arbre");
+  zone(17,20,8,13,.55,"rocher"); zone(0,3,1,4,.55,"rocher");
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
 }
 function roadGround(i,j){ // recalcule le dessin d'un chemin selon ses voisins
@@ -152,11 +159,13 @@ function appliquer(g){
     for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
   }
   g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]) map[b.j][b.i].b=b.t; });
+  if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.road)) c.nat=null; }
 }
 function sauver(){
   try{
     const roads=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].road) roads.push([i,j]);
-    G.roads=roads;
+    G.roads=roads; G.nat=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].nat) G.nat.push([i,j,map[j][i].nat]);
     G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b});
     if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t});
     localStorage.setItem(SAVE_KEY,JSON.stringify(G));
@@ -176,8 +185,14 @@ const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di
 function multi(i,j){ return 1+(autourEau(i,j)?.25:0)+(autourRoute(i,j)?.25:0); }
 function peutPayer(c){ return Object.entries(c).every(([k,v])=>G.res[k]>=v); }
 function payer(c,sign=-1){ for(const k in c) G.res[k]=Math.max(0,Math.min(capStock(),G.res[k]+sign*c[k])); }
+function proche(i,j,r,k){ let n=0;
+  for(let dj=-r;dj<=r;dj++) for(let di=-r;di<=r;di++){ const c=cell(i+di,j+dj); if(!c) continue;
+    if(k==="champ_ble"?c.b==="champ_ble":k==="arbre"?(c.nat==="arbre"||c.b==="bosquet"):(c.nat==="rocher"||c.b==="cailloux")) n++; }
+  return n; }
+const actif=(t,i,j)=>{ const b=BLD[t].besoin; return !b||proche(i,j,b.r,b.k)>0; };
 function raisonRefus(type,i,j){
   const c=cell(i,j); if(!c) return "Hors de la carte";
+  if(c.nat) return (c.nat==="arbre"?"Un arbre occupe la tuile":"Un rocher occupe la tuile")+" (outil Démolir pour défricher)";
   if(c.b) return "Tuile déjà occupée";
   if(c.road) return "Un chemin occupe la tuile";
   if(isWater(c)) return "On ne construit pas sur l'eau";
@@ -185,7 +200,8 @@ function raisonRefus(type,i,j){
   if(type==="route") return null;
   const d=BLD[type];
   if(c.k==="champ" && !(d.sur&&d.sur.includes("champ"))) return "Cette parcelle est réservée aux champs";
-  if(d.eau && !autourEau(i,j)) return "À placer au bord de l'eau";
+  if(d.eau && !autourEau(i,j)) return "À placer au bord de l'eau (près d'une rivière)";
+  if(d.besoin && !proche(i,j,d.besoin.r,d.besoin.k)) return d.besoin.msg;
   return null;
 }
 const coutDe=t=>t==="route"?ROAD_COST:BLD[t].cout;
@@ -209,7 +225,8 @@ function deplacer(i,j){
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
-  if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
+  if(c.nat){ const k=c.nat==="arbre"?"bois":"pierre"; payer({[k]:3},+1); c.nat=null; toast("Défriché (+3 "+RNAME[k].toLowerCase()+")"); }
+  else if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
   else if(c.road){ c.road=false; refreshRoads(i,j); toast("Chemin retiré"); }
   else return;
   sauver(); refreshUI();
@@ -221,6 +238,7 @@ function update(dt){
   const cap=capStock(), R=G.res, add=(k,v)=>{ const n=Math.max(0,Math.min(cap,R[k]+v)); stats[k]=(stats[k]||0)+(n-R[k]); R[k]=n; };
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
     const t=map[j][i].b; if(!t) continue; const d=BLD[t], m=multi(i,j);
+    if(d.besoin&&!actif(t,i,j)) continue;
     if(d.prod) for(const k in d.prod) add(k,d.prod[k]*m*dt);
     if(d.moud){ const q=Math.min(1,R.ble/(d.moud.ble*dt||1)); if(q>0&&R.farine<cap){ add("ble",-d.moud.ble*dt*q); add("farine",d.moud.farine*dt*q*m); } }
   }
@@ -258,11 +276,13 @@ function majRes(){
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
   document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer") e.querySelector(".c").innerHTML=coutHTML(coutDe(t)); });
 }
+function miniature(kind){ const c=document.createElement("canvas"); c.width=88; c.height=48; const x=c.getContext("2d");
+  x.translate(44,26); x.scale(.3,.3); dessineNature(x,kind,0,1.15); return c.toDataURL(); }
 function construireMenu(){
   const m=$("build"); m.innerHTML="";
   const add=(t,nom,src,cout,tip)=>{ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
     b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>choisir(tool===t?null:t); m.appendChild(b); };
-  BORDER.forEach(t=>add(t,BLD[t].nom,`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
+  BORDER.forEach(t=>add(t,BLD[t].nom,BLD[t].proc?miniature(BLD[t].proc):`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
   add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
   add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
   add("demolir","Démolir","assets/ui/bouton_appui.png",{},"Détruit un bâtiment ou un chemin (50 % rendus).");
@@ -279,7 +299,9 @@ function majSide(){
   const t=hover&&!sel? hover : sel;
   if(!t){ e.style.display="none"; return; }
   const c=map[t.j][t.i]; let h=`<h3>${c.b?BLD[c.b].nom:c.road?"Chemin de terre":NAMES[c.k]||c.k}</h3><div class="m">Tuile (${t.i}, ${t.j})</div>`;
+  if(c.nat) h=`<h3>${c.nat==="arbre"?"Arbres":"Rochers"}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>Ressource naturelle : alimente une ${c.nat==="arbre"?"scierie":"carrière"} proche. « Démolir » pour défricher.</div>`;
   if(c.b){ const d=BLD[c.b]; h+=`<div>${d.desc}</div>`;
+    if(d.besoin&&!actif(c.b,t.i,t.j)) h+=`<div style="color:#ff9a80">⚠ Inactif : ${d.besoin.msg}</div>`;
     if(d.prod||d.moud){ const m=multi(t.i,t.j); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}</div>`;
       if(d.prod) h+=Object.entries(d.prod).map(([k,v])=>`<div>+${(v*m).toFixed(2)} ${ic(k,16)}/s</div>`).join("");
       if(d.moud) h+=`<div>−${(d.moud.ble*1).toFixed(1)} ${ic("ble",16)} → +${(d.moud.farine*m).toFixed(2)} ${ic("farine",16)}/s</div>`; }
@@ -424,7 +446,9 @@ function draw(){
       const c=map[j][i], im=img[c.ground];
       const lx=X(p.x-126), ty=Y(p.y-63), rx=X(p.x+126), by=Y(p.y-63+im.height);
       ctx.drawImage(im,lx,ty,rx-lx+1,by-ty+1);
-      if(c.b){ const d=BLD[c.b], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k;
+      if(c.nat) natureTuile(p,i,j,c.nat,X,Y);
+      if(c.b&&BLD[c.b].proc) natureTuile(p,i,j,BLD[c.b].proc,X,Y);
+      else if(c.b){ const d=BLD[c.b], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k;
         const bx=X(p.x-w/2), bt=Y(p.y-d.yt*k); ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y-d.yt*k+h)-bt); }
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
@@ -432,11 +456,37 @@ function draw(){
     }
   }
 }
+// Placeholders en attendant les sprites (planche d'arbres / de rochers) : dessinés en code, centrés sur la tuile
+function dessineNature(x,kind,v,sc){
+  x.save(); x.scale(sc,sc); x.lineJoin="round";
+  const pos=[[-46,6,1],[8,-14,.9],[50,12,1.05],[-8,24,.8],[-60,-12,.7]];
+  const n=v%2?4:5;
+  if(kind==="arbre"){
+    for(let q=0;q<n;q++){ const [px,py,k]=pos[q], u=k*(1+((v+q)%3)*.08);
+      x.fillStyle="rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(px+4,py+2,22*u,8*u,0,0,7); x.fill();
+      x.fillStyle="#5E3B20"; x.fillRect(px-3*u,py-14*u,6*u,14*u);
+      [["#1E4318",34,-10],["#2D5E22",28,-30],["#3F7D2E",20,-48]].forEach(([c,w,y])=>{ x.fillStyle=c; x.beginPath(); x.moveTo(px,py+(y-26)*u); x.lineTo(px+w/2*u,py+(y+4)*u); x.lineTo(px-w/2*u,py+(y+4)*u); x.closePath(); x.fill(); x.strokeStyle="#1E4318"; x.lineWidth=1.2; x.stroke(); });
+    }
+  } else {
+    for(let q=0;q<n;q++){ const [px,py,k]=pos[q], u=k*(1+((v+q)%3)*.1);
+      x.fillStyle="rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(px+4,py+3,26*u,9*u,0,0,7); x.fill();
+      x.fillStyle="#8F866F"; x.strokeStyle="#5C5646"; x.lineWidth=1.5;
+      x.beginPath(); x.moveTo(px-24*u,py); x.lineTo(px-16*u,py-24*u); x.lineTo(px+6*u,py-30*u); x.lineTo(px+26*u,py-12*u); x.lineTo(px+22*u,py); x.closePath(); x.fill(); x.stroke();
+      x.fillStyle="#BFB59C"; x.beginPath(); x.moveTo(px-16*u,py-24*u); x.lineTo(px+6*u,py-30*u); x.lineTo(px+2*u,py-14*u); x.lineTo(px-14*u,py-10*u); x.closePath(); x.fill();
+    }
+  }
+  x.restore();
+}
+function natureTuile(p,i,j,kind,X,Y,alpha){
+  const z=cam.z*dpr; ctx.save(); ctx.globalAlpha=alpha||1; ctx.translate(X(p.x),Y(p.y)); ctx.scale(z,z);
+  dessineNature(ctx,kind,Math.floor(hash(i,j)*10),.82); ctx.restore();
+}
 function drawGhost(p,i,j,X,Y,gt){
   const refus=raisonRefus(gt,i,j), ok=!refus&&(moving||peutPayer(coutDe(gt)));
   ctx.beginPath(); ctx.moveTo(X(p.x),Y(p.y-63)); ctx.lineTo(X(p.x+126),Y(p.y)); ctx.lineTo(X(p.x),Y(p.y+63)); ctx.lineTo(X(p.x-126),Y(p.y)); ctx.closePath();
   ctx.fillStyle=ok?"rgba(120,255,120,.35)":"rgba(255,80,60,.4)"; ctx.fill();
-  if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k, t0=p.y-d.yt*k;
+  if(gt!=="route"&&BLD[gt].proc) natureTuile(p,i,j,BLD[gt].proc,X,Y,ok?.7:.4);
+  else if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k, t0=p.y-d.yt*k;
     ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(t0),X(p.x+w/2)-X(p.x-w/2),Y(t0+h)-Y(t0)); ctx.globalAlpha=1; }
 }
 function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient un résidu)
@@ -446,7 +496,7 @@ function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient 
 
 // ---------- Démarrage ----------
 const imgs=Object.entries(FILES).map(([k,f])=>[k,`assets/${f}.png`]);
-BORDER.forEach(t=>{ const s=BLD[t].spr; if(!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
+BORDER.forEach(t=>{ const s=BLD[t].spr; if(s&&!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
   const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=3";
 }))).then(()=>{
