@@ -7,7 +7,7 @@ Feuille partagée entre Mycs et Claude. On y ajoute les idées au fil des discus
 
 ## Gameplay
 
-### 1. Saisons 🔍
+### 1. Saisons ✅ (suivent le calendrier réel)
 Cycle de 4 saisons, chacune avec son décor et ses effets.
 
 | Saison | Décor | Effets sur la production |
@@ -20,7 +20,8 @@ Cycle de 4 saisons, chacune avec son décor et ses effets.
 Pistes de rendu : teinte par saison appliquée aux tuiles d'herbe/arbres/champs (filtre ou variantes de tuiles), flocons/feuilles/pétales en particules, tuile « rivière gelée ».
 Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé pour l'hiver).
 
-### 2. Heure et date en jeu 🔍 — à définir avec Mycs
+### 2. Heure et date en jeu ✅ — calendrier réel choisi (2026-12-20)
+**Décision : option E, calendrier réel** (vraie date, vraies saisons ; production/construction restent en temps de jeu normal).
 Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
 Durée d'un jour en temps réel, 3 options :
 
@@ -78,7 +79,7 @@ Fête des semailles (printemps), fête des moissons (automne), marché de Noël/
 
 ## Technique
 
-### 12. Horloge de jeu 🔍
+### 12. Horloge de jeu ✅ (basée sur la date réelle)
 Compteur de ticks unique (date = fonction du tick), sauvegardé en local, pausable, vitesse réglable. Base pour saisons, jour/nuit, météo, fêtes.
 
 ### 13. Variantes de tuiles par saison 🔍
