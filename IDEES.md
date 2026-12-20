@@ -20,6 +20,9 @@ Cycle de 4 saisons, chacune avec son décor et ses effets.
 Pistes de rendu : teinte par saison appliquée aux tuiles d'herbe/arbres/champs (filtre ou variantes de tuiles), flocons/feuilles/pétales en particules, tuile « rivière gelée ».
 Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé pour l'hiver).
 
+### 1b. Améliorer les bâtiments (niveaux) 🔍
+Chaque bâtiment peut monter de niveau (ex. 1 à 3 ou 5) contre des ressources : production plus élevée à chaque niveau (ex. +50 % par niveau), nouveau sprite plus grand/soigné, capacité de stockage ou nombre de villageois en hausse. Coût croissant, niveau limité par le rang du royaume (village, bourg, royaume) pour garder la progression. Lien avec les quêtes (« Monter un moulin au niveau 3 »).
+
 ### 2. Heure et date en jeu 🛠️ (affichage + jour/nuit faits ; lanternes à venir) — calendrier réel choisi (2026-12-20)
 **Décision : option E, calendrier réel** (vraie date, vraies saisons ; production/construction restent en temps de jeu normal).
 Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
