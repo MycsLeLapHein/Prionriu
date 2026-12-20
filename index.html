@@ -778,10 +778,10 @@ function majVie(dt){
     if(e.k==="oiseau"){ e.ph+=d*8; e.x+=e.d*e.v*d; e.y+=Math.sin(e.ph*.2)*6*d; if(Math.abs(e.x)>N*STEP_X+400){ e.d=-e.d; e.y=63+Math.random()*2*N*STEP_Y*.8; } continue; }
     if(nuit&&e.k!=="canard") continue;
     e.ph+=d*(e.k==="canard"?2:10);
-    if(e.i!==e.ti||e.j!==e.tj){ e.mv=true; if(deplace(e,e.ti,e.tj,e.k==="canard"?.35:e.k==="renard"?1.3:1.6,d)){ e.mv=false; e.wait=e.k==="canard"?2+Math.random()*5:2+Math.random()*5; } continue; }
+    if(e.i!==e.ti||e.j!==e.tj){ e.mv=true; if(deplace(e,e.ti,e.tj,e.k==="canard"?.35:e.k==="renard"?1.3:1.6,d)){ e.mv=false; e.wait=e.k==="canard"?2+Math.random()*5:e.k==="lapin"?(Math.random()<.6?.05:1+Math.random()*3):.1+Math.random()*1.5; } continue; }
     e.wait-=d; if(e.wait>0) continue;
     const ds=Object.values(DIRS).map(([a,b])=>[Math.round(e.i)+a,Math.round(e.j)+b]).filter(([a,b])=>e.k==="canard"?eauLibre(a,b):marchable(a,b)&&!cell(a,b).road);
-    if(ds.length){ const t=rnd(ds); e.ti=t[0]; e.tj=t[1]; } else e.wait=3;
+    if(ds.length){ const t=rnd(ds); e.ti=t[0]; e.tj=t[1]; e.sd=Math.hypot(e.ti-e.i,e.tj-e.j)||1; } else e.wait=3;
   }
   VIE.bk.clear(); for(const e of [...VIE.vill,...VIE.ani]){ if(e.hide>0||e.x!==undefined) continue; const k=Math.round(e.j)*N+Math.round(e.i); (VIE.bk.get(k)||VIE.bk.set(k,[]).get(k)).push(e); }
 }
@@ -811,7 +811,8 @@ const VIMG={};   // nom -> [{poses:[canvas...]}...] (plusieurs variantes possibl
 function decoupePlanche(im,n,lignes){ const W0=im.width,H0=im.height,cw=Math.floor(W0/n),ch=Math.floor(H0/(lignes||1));
   const src=document.createElement("canvas"); src.width=W0; src.height=H0; const sc=src.getContext("2d",{willReadFrequently:true}); sc.drawImage(im,0,0);
   const d=sc.getImageData(0,0,W0,H0), a=d.data;
-  for(let p=0;p<a.length;p+=4){ const r=a[p],g=a[p+1],b=a[p+2]; if(g>150&&g>r*1.5&&g>b*1.5){ a[p+3]=0; } else if(g>r+40&&g>b+40&&g>120){ a[p+1]=Math.max(r,b); } }   // clé chroma verte + liseré
+  const dejaAlpha=a[3]<255||a[(W0-1)*4+3]<255;   // planche déjà détourée : ne pas toucher aux verts (tête du canard)
+  if(!dejaAlpha) for(let p=0;p<a.length;p+=4){ const r=a[p],g=a[p+1],b=a[p+2]; if(g>150&&g>r*1.5&&g>b*1.5){ a[p+3]=0; } else if(g>r+40&&g>b+40&&g>120){ a[p+1]=Math.max(r,b); } }   // clé chroma verte + liseré
   sc.putImageData(d,0,0);
   const rows=[]; let mh=0;
   for(let l=0;l<(lignes||1);l++){ const row=[]; for(let k=0;k<n;k++){ const fd=sc.getImageData(k*cw,l*ch,cw,ch).data; let x0=cw,x1=-1,y0=ch,y1=-1;
@@ -833,7 +834,7 @@ function dessinEntite(e,X,Y){
     sprVie("villageois",e,e.mv?Math.floor(e.ph*.6)%4:0,e.front?0:1,p.x,cy,s,X,Y);
     if(e.charge&&e.front){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,p.x,cy,s,U,1.4,-7,1.4,6,c); else rc(X,Y,p.x,cy,s,U,1.2,-6,2.6,3.6,c); }
     return; }
-  if(e.k!=="vil"&&VIMG[{canard:"canard",lapin:"lapin",renard:"renard"}[e.k]]&&VIMG[e.k].length){ const hop=(e.k==="lapin"&&e.mv)?Math.abs(Math.sin(e.ph*.5))*8:0, fr=e.k==="canard"?Math.floor(e.ph*1.5)%4:e.mv?Math.floor(e.ph*.5)%4:0;
+  if(e.k!=="vil"&&VIMG[{canard:"canard",lapin:"lapin",renard:"renard"}[e.k]]&&VIMG[e.k].length){ const hop=(e.k==="lapin"&&e.mv)?Math.abs(Math.sin(e.ph*.5))*8:0, fr=e.k==="canard"?Math.floor(e.ph*1.5)%4:!e.mv?0:e.k==="lapin"?Math.min(3,Math.floor((1-Math.hypot(e.ti-e.i,e.tj-e.j)/(e.sd||1))*4)):Math.floor(e.ph*.5)%4;
     if(e.k!=="canard") ombre(X,Y,p.x,p.y,e.k==="renard"?10:7);
     if(sprVie(e.k,e,fr,0,p.x,p.y-hop+(e.k==="canard"?Math.sin(e.ph)*1.2:0),s,X,Y)) return; }
   if(e.k==="vil"){ const U=4, l=e.mv?Math.sin(e.ph)>0:false, bob=e.mv?-Math.abs(Math.sin(e.ph))*1.2:0, cx=p.x, cy=p.y+bob;
