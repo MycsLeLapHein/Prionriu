@@ -62,6 +62,16 @@ Pluie (rivière monte, champs +), brouillard matinal sur l'eau, orage rare. Lié
 ### 8. Jour/nuit visuel 🛠️ (voile de lumière selon l'heure réelle)
 Dégradé de lumière aube/jour/crépuscule/nuit, lanternes, reflets sur l'eau (voir idée 2).
 
+### 9b. Monde vivant 🔍
+Donner de la vie à la carte, en 2D (petits sprites animés qui se déplacent, pas besoin de 3D).
+- **Villageois** : 1 à 2 par bâtiment habité/producteur (paysan au champ, meunier au moulin, pêcheur à la berge), qui marchent sur les chemins. Plafond global (ex. 30-40 à l'écran) et affichage seulement dans la zone visible pour garder de bonnes performances ; à haut niveau, on réduit à 1 par bâtiment ou on regroupe.
+- **Été** : papillons, oiseaux, libellules près de l'eau.
+- **Ruisseau** : canards (et poissons qui sautent), tous les mois sauf gel.
+- **Automne** : feuilles qui tombent, oiseaux migrateurs, brume.
+- **Hiver** : lapin, renard, corbeaux dans la neige, traces de pas, flocons, fumée des cheminées (la scène bouge au lieu d'être figée).
+- **Partout** : vent dans les arbres, roue du moulin qui tourne, fumée, lumières la nuit.
+Technique : sprites animés (2-4 images) générés avec Gemini / Nano Banana, déplacement simple point à point, désactivable dans les options (mobile).
+
 ### 9. Sons et musique 🔍
 Ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver. Musique médiévale douce.
 
