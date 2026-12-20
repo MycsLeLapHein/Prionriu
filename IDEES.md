@@ -1,0 +1,85 @@
+# Prionriu — Feuille d'idées
+
+Feuille partagée entre Mycs et Claude. On y ajoute les idées au fil des discussions.
+**Statuts :** 🔍 à étudier · ✅ validée · 🛠️ faite
+
+---
+
+## Gameplay
+
+### 1. Saisons 🔍
+Cycle de 4 saisons, chacune avec son décor et ses effets.
+
+| Saison | Décor | Effets sur la production |
+|---|---|---|
+| 🌱 Printemps | Herbe vert tendre, arbres en fleurs, rivière haute (fonte des neiges) | Semis : champs +10 %, moulins +20 % (eau abondante) |
+| ☀️ Été | Herbe dorée, feuillage dense, rivière calme | Récolte du blé x1,5 ; pêche normale ; risque de sécheresse (moulins −20 %) |
+| 🍂 Automne | Feuillage orange/roux, champs moissonnés, brume | Récolte de pointe, bois +10 % ; stocker avant l'hiver |
+| ❄️ Hiver | Neige, arbres nus, rivière gelée (traversable, moulins à l'arrêt) | Champs à l'arrêt, moulins bloqués, bois/chauffage consommé ; pêche sur glace |
+
+Pistes de rendu : teinte par saison appliquée aux tuiles d'herbe/arbres/champs (filtre ou variantes de tuiles), flocons/feuilles/pétales en particules, tuile « rivière gelée ».
+Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé pour l'hiver).
+
+### 2. Heure et date en jeu 🔍 — à définir avec Mycs
+Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
+Durée d'un jour en temps réel, 3 options :
+
+- **A. Rapide** : 1 jour = 20 s → 1 saison ≈ 10 min, année ≈ 40 min. Dynamique, mais on subit vite les saisons.
+- **B. Moyen (recommandé)** : 1 jour = 1 min, saison = 30 jours ≈ 30 min, année ≈ 2 h. Assez de temps pour jouer une saison, assez court pour voir l'année tourner.
+- **C. Lent** : 1 jour = 4 min → année ≈ 6 h. Contemplatif, adapté à une longue campagne.
+
+Affichage : date en haut (« 12 Messidor, An 3 ») + icône de saison + horloge soleil/lune. Pause = temps arrêté (cohérent avec le « temps réel doux »). Option : bouton vitesse x1 / x2 / x4.
+Nuit : assombrissement + fenêtres allumées ; pas de pénalité au début (juste ambiance).
+
+---
+
+## Thème « ruisseau profond »
+
+### 3. Pêche 🔍
+Cabane de pêcheur sur la berge → poisson (nourriture + échange). Saisons : saumon qui remonte au printemps/automne, pêche sur glace l'hiver. Améliorations : filets, barque.
+
+### 4. Crues 🔍
+Au printemps (fonte) ou après de fortes pluies, la rivière déborde : tuiles de berge inondées temporairement. Risque pour les champs/bâtiments proches, bonus : limon qui fertilise (+ blé l'année suivante). Parade : digues, ponts surélevés, ne pas construire en zone inondable.
+
+### 5. Moulins 🔍
+Moulin à eau : vitesse liée au débit (crue = + vite, gel/sécheresse = à l'arrêt). Variantes : moulin à farine, scierie à eau, forge à marteau hydraulique. Roue animée.
+
+### 6. Sources, ponts et gués 🔍
+Sources à découvrir (bonus de village), ponts à construire pour relier les rives, gués utilisables en été seulement.
+
+---
+
+## Visuel / Ambiance
+
+### 7. Météo 🔍
+Pluie (rivière monte, champs +), brouillard matinal sur l'eau, orage rare. Lié aux saisons.
+
+### 8. Jour/nuit visuel 🔍
+Dégradé de lumière aube/jour/crépuscule/nuit, lanternes, reflets sur l'eau (voir idée 2).
+
+### 9. Sons et musique 🔍
+Ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver. Musique médiévale douce.
+
+---
+
+## Contenu / Quêtes
+
+### 10. Fêtes et événements saisonniers 🔍
+Fête des semailles (printemps), fête des moissons (automne), marché de Noël/solstice (hiver) : mini-quêtes à récompenses.
+
+### 11. Quêtes liées à l'eau 🔍
+« Bâtir un second moulin », « Survivre à une crue sans perte », « Pêcher 50 poissons en hiver ».
+
+---
+
+## Technique
+
+### 12. Horloge de jeu 🔍
+Compteur de ticks unique (date = fonction du tick), sauvegardé en local, pausable, vitesse réglable. Base pour saisons, jour/nuit, météo, fêtes.
+
+### 13. Variantes de tuiles par saison 🔍
+Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code pour limiter le nombre d'assets.
+
+---
+
+*Journal : 2026-12-20 — création de la feuille (saisons, date/heure, thème ruisseau).*
