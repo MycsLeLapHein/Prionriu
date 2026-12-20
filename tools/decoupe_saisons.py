@@ -9,7 +9,7 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..")
 SRC=os.path.join(ROOT,"art/saisons"); OUT=os.path.join(ROOT,"assets/saisons")
 TW=252
 
-def cle(im):
+def cle(im,strict=False):
     a=np.asarray(im.convert("RGB")).astype(np.float32)
     d=np.sqrt((a[...,0]-4)**2+(a[...,1]-252)**2+(a[...,2]-3)**2)
     k=d<75
@@ -20,6 +20,33 @@ def cle(im):
         if (n==bg).all(): break
         bg=n
     bg|=d<45                       # vert pur enfermé (trous dans le feuillage)
+    # vert enfermé plus large (halo, trous entre les branches) : grands trous -> transparents, petites taches -> comblées par les voisins
+    m2=((d<115)|((a[...,1]>175)&(a[...,0]<115)&(a[...,2]<115)))&~bg
+    if strict: m2|=(a[...,1]>110)&(a[...,1]>a[...,0]+(25 if strict==2 else 45))&(a[...,1]>a[...,2]+(25 if strict==2 else 45))&~bg   # feuilles d'automne / arbres nus : aucun vert vif légitime
+    from collections import deque
+    seen=np.zeros_like(m2); fill=np.zeros_like(m2)
+    for y0,x0 in zip(*np.where(m2)):
+        if seen[y0,x0]: continue
+        q=deque([(y0,x0)]); seen[y0,x0]=True; pts=[(y0,x0)]
+        while q:
+            y,x=q.popleft()
+            for yy,xx in ((y+1,x),(y-1,x),(y,x+1),(y,x-1)):
+                if 0<=yy<h and 0<=xx<w and m2[yy,xx] and not seen[yy,xx]: seen[yy,xx]=True; q.append((yy,xx)); pts.append((yy,xx))
+        if len(pts)>=70:
+            for y,x in pts: bg[y,x]=True
+        else:
+            for y,x in pts: fill[y,x]=True
+    for _ in range(3):             # petites taches : moyenne des voisins non verts
+        todo=fill.copy()
+        if not todo.any(): break
+        ok=~fill; acc=np.zeros(a.shape,np.float32); cnt=np.zeros(fill.shape,np.float32)
+        for dy,dx in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(-1,-1),(1,-1),(-1,1)):
+            sh=np.roll(np.roll(a,dy,0),dx,1); so=np.roll(np.roll(ok&~bg,dy,0),dx,1)
+            acc+=sh*so[...,None]; cnt+=so
+        got=todo&(cnt>0); a[got]=acc[got]/cnt[got][:,None]; fill=fill&~got
+    for _ in range(2):             # liseré vert au bord des zones transparentes
+        z=bg.copy(); z[1:]|=bg[:-1]; z[:-1]|=bg[1:]; z[:,1:]|=bg[:,:-1]; z[:,:-1]|=bg[:,1:]
+        bg|=z&~bg&(a[...,1]>np.maximum(a[...,0],a[...,2])+35)
     alpha=np.where(bg,0.0,1.0)
     # bord : pixels verts voisins du fond -> alpha progressif
     near=np.zeros_like(bg); near[1:]|=bg[:-1]; near[:-1]|=bg[1:]; near[:,1:]|=bg[:,:-1]; near[:,:-1]|=bg[:,1:]
@@ -57,7 +84,7 @@ def pied(im):  # abscisse de la pointe basse (moyenne de la dernière rangée op
 def nature(saison,feuille,noms,cols,rows,echelle,epais,flip=()):
     im=Image.open(os.path.join(SRC,feuille)).convert("RGB")
     for nom,cel in zip(noms,cellules(im,cols,rows)):
-        s=rogner(cle(cel)); s=s.resize((round(s.width*echelle),round(s.height*echelle)),Image.NEAREST)
+        s=rogner(cle(cel,strict=2 if saison=="hiver" else 1 if saison=="automne" else False)); s=s.resize((round(s.width*echelle),round(s.height*echelle)),Image.NEAREST)
         sauver(saison,nom,s,"nat",tx=round(pied(s),1),ty=s.height-1-epais)
 
 def sans_liseré(im):
