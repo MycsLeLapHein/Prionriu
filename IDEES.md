@@ -7,7 +7,7 @@ Feuille partagée entre Mycs et Claude. On y ajoute les idées au fil des discus
 
 ## Gameplay
 
-### 1. Saisons ✅ (suivent le calendrier réel)
+### 1. Saisons 🛠️ (faite : teintes, particules, production ; sprites dédiés à venir)
 Cycle de 4 saisons, chacune avec son décor et ses effets.
 
 | Saison | Décor | Effets sur la production |
@@ -20,7 +20,7 @@ Cycle de 4 saisons, chacune avec son décor et ses effets.
 Pistes de rendu : teinte par saison appliquée aux tuiles d'herbe/arbres/champs (filtre ou variantes de tuiles), flocons/feuilles/pétales en particules, tuile « rivière gelée ».
 Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé pour l'hiver).
 
-### 2. Heure et date en jeu ✅ — calendrier réel choisi (2026-12-20)
+### 2. Heure et date en jeu 🛠️ (affichage + jour/nuit faits ; lanternes à venir) — calendrier réel choisi (2026-12-20)
 **Décision : option E, calendrier réel** (vraie date, vraies saisons ; production/construction restent en temps de jeu normal).
 Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
 Durée d'un jour en temps réel, 3 options :
@@ -59,7 +59,7 @@ Sources à découvrir (bonus de village), ponts à construire pour relier les ri
 ### 7. Météo 🔍
 Pluie (rivière monte, champs +), brouillard matinal sur l'eau, orage rare. Lié aux saisons.
 
-### 8. Jour/nuit visuel 🔍
+### 8. Jour/nuit visuel 🛠️ (voile de lumière selon l'heure réelle)
 Dégradé de lumière aube/jour/crépuscule/nuit, lanternes, reflets sur l'eau (voir idée 2).
 
 ### 9. Sons et musique 🔍
@@ -79,12 +79,14 @@ Fête des semailles (printemps), fête des moissons (automne), marché de Noël/
 
 ## Technique
 
-### 12. Horloge de jeu ✅ (basée sur la date réelle)
+### 12. Horloge de jeu 🛠️ (basée sur la date réelle)
 Compteur de ticks unique (date = fonction du tick), sauvegardé en local, pausable, vitesse réglable. Base pour saisons, jour/nuit, météo, fêtes.
 
-### 13. Variantes de tuiles par saison 🔍
+### 13. Variantes de tuiles par saison 🔍 (teinte en code faite ; vrais sprites : arbres nus, neige, rivière gelée)
 Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code pour limiter le nombre d'assets.
 
 ---
 
 *Journal : 2026-12-20 — création de la feuille (saisons, date/heure, thème ruisseau).*
+
+*Journal : 2026-12-20 — saisons réelles (teintes en code, neige/feuilles/pétales, effets : blé, moulin, pêche, scierie), date/heure réelles, jour/nuit, boutons debug Saison/Heure.*
