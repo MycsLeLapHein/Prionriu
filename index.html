@@ -14,7 +14,7 @@
   #res{display:flex;flex-wrap:wrap;gap:4px 12px;padding:5px 10px;font-size:14px}
   .r{display:flex;align-items:center;gap:4px;white-space:nowrap}
   .r img{height:22px}.r small{font-size:11px;color:#9fd08a}.r small.neg{color:#e0856a}
-  #ctl{display:flex;gap:6px;padding:5px 8px;align-items:center;font-size:13px}
+  #ctl{display:flex;flex-wrap:wrap;gap:6px;padding:5px 8px;align-items:center;font-size:13px}
   button{font:inherit;color:#F2C230;background:#3a2a10;border:2px solid #B8860B;border-radius:5px;padding:3px 9px;cursor:pointer}
   button:hover{background:#5a4118} button.on{background:#B8860B;color:#14110A} button:disabled{opacity:.45;cursor:default}
   #side{position:fixed;left:8px;top:64px;width:230px;padding:8px 10px;font-size:13px;line-height:1.45;display:none}
@@ -35,7 +35,8 @@
 <canvas id="c"></canvas>
 <div id="top">
   <div id="res" class="pan"></div>
-  <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour"></span>
+  <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
+    <button id="bsaison" title="Debug : forcer la saison">🧪 Saison</button><button id="bheure" title="Debug : forcer l'heure">🧪 Heure</button>
     <button id="bpause" title="Pause (Espace)">⏸</button><button id="b1" title="Vitesse 1">▶</button><button id="b2" title="Vitesse 2">⏩</button><button id="b4" title="Vitesse 4">⏩⏩</button>
     <button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
@@ -211,6 +212,56 @@ function charger(){
     RES.forEach(k=>{ if(typeof g.res[k]!=="number") g.res[k]=0; }); return g; }catch(e){ return null; }
 }
 
+// ---------- Calendrier réel : date, heure, saisons, jour/nuit ----------
+const SAISONS=[{n:"Printemps",e:"🌱"},{n:"Été",e:"☀️"},{n:"Automne",e:"🍂"},{n:"Hiver",e:"❄️"}];
+// multiplicateurs de production par saison [printemps, été, automne, hiver]
+const SEAS_MULT={champ_ble:[1.1,1.3,1.2,.4],ferme:[1.1,1.3,1.2,.4],moulin_eau:[1.2,.8,1,.5],pecheur:[1.1,1,1,.7],scierie:[1,1,1.1,.9]};
+const SEAS_NOTE={champ_ble:"blé : printemps +10 %, été +30 %, automne +20 %, hiver −60 %",ferme:"blé : printemps +10 %, été +30 %, automne +20 %, hiver −60 %",
+  moulin_eau:"eau : printemps +20 %, été −20 %, hiver −50 % (gel)",pecheur:"hiver −30 %",scierie:"automne +10 %, hiver −10 %"};
+let dbgSaison=null, dbgHeure=null;     // debug : null = date/heure réelles
+const maintenant=()=>new Date();
+function saisonDe(d){ const v=(d.getMonth()+1)*100+d.getDate(); return v>=320&&v<621?0:v<923&&v>=621?1:v>=923&&v<1221?2:3; }
+const saison=()=>dbgSaison!==null?dbgSaison:saisonDe(maintenant());
+function heure(){ if(dbgHeure!==null) return dbgHeure; const d=maintenant(); return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600; }
+const sMult=t=>{ const m=SEAS_MULT[t]; return m?m[saison()]:1; };
+// lumière (couleur multipliée) selon l'heure : nuit bleutée mais lisible
+const LUM=[[0,[118,128,186]],[5,[126,132,188]],[6.5,[240,196,170]],[8,[255,255,255]],[17,[255,255,255]],[18.5,[255,210,160]],[20,[170,150,185]],[21.5,[124,132,188]],[24,[118,128,186]]];
+function lumiere(h){ for(let k=1;k<LUM.length;k++){ if(h<=LUM[k][0]){ const [h0,a]=LUM[k-1],[h1,b]=LUM[k],f=(h-h0)/(h1-h0); return a.map((v,n)=>Math.round(v+(b[n]-v)*f)); } } return [255,255,255]; }
+// teintes saisonnières (source-atop, canal alpha conservé) : [r,g,b,alpha] par catégorie et saison
+const TEINTE={
+  herbe:[[140,230,90,.10],[235,205,80,.16],[215,125,35,.30],[246,250,255,.75]],
+  arbre:[[170,235,110,.12],null,[230,105,20,.42],[240,246,255,.55]],
+  chemin:[null,null,[150,90,40,.14],[246,250,255,.5]],
+  eau:[null,null,null,[195,228,246,.78]],
+  roche:[null,null,null,[246,250,255,.3]],
+  ble:[[120,220,80,.25],null,[160,110,50,.3],[246,250,255,.6]]
+};
+function catDe(n){ return /^herbe|^champ$/.test(n)?"herbe":/^(chene|pin|jeunes|buisson)/.test(n)?"arbre":/^chemin/.test(n)?"chemin":/^(droit|coude|source|lac)/.test(n)?"eau":/^(roche|cailloux|mine|minerai)/.test(n)?"roche":n==="champ_ble"?"ble":null; }
+const texCache={};
+function tex(n){ const c=catDe(n), t=c&&TEINTE[c][saison()]; if(!t) return img[n];
+  const k=saison()+n; if(texCache[k]) return texCache[k];
+  const o=document.createElement("canvas"); o.width=img[n].width; o.height=img[n].height; const x=o.getContext("2d");
+  x.drawImage(img[n],0,0); x.globalCompositeOperation="source-atop"; x.fillStyle=`rgba(${t[0]},${t[1]},${t[2]},${t[3]})`; x.fillRect(0,0,o.width,o.height);
+  return texCache[k]=o; }
+function majCalendrier(){
+  const d=maintenant(), s=saison(), h=heure(), nuit=h<6.5||h>=20.5;
+  const txt=d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"long"}), hh=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  const dh=dbgHeure!==null?" (heure forcée "+Math.floor(dbgHeure)+" h)":"";
+  $("jour").textContent=`${txt} · ${hh} ${nuit?"🌙":"☀️"} · ${SAISONS[s].e} ${SAISONS[s].n}${dbgSaison!==null?" (forcé)":""}${dh}`;
+  $("jour").title="Calendrier réel : saison et heure suivent la vraie date. Effets : blé et moulins selon la saison.";
+  $("bsaison").classList.toggle("on",dbgSaison!==null); $("bheure").classList.toggle("on",dbgHeure!==null);
+}
+// particules (neige, feuilles, pétales) en coordonnées écran normalisées
+const parts=[]; for(let n=0;n<80;n++) parts.push({x:Math.random(),y:Math.random(),v:.04+Math.random()*.08,d:(Math.random()-.5)*.03,ph:Math.random()*6.28,r:1+Math.random()*2,o:Math.random()});
+function majParts(dt){ for(const p of parts){ p.y+=p.v*dt; p.ph+=dt*1.5; p.x+=(p.d+Math.sin(p.ph)*.012)*dt; if(p.y>1.02){ p.y=-.02; p.x=Math.random(); } if(p.x<-.02)p.x=1.02; if(p.x>1.02)p.x=-.02; } }
+function dessinParts(){ const s=saison(); if(s===1) return; const n=s===3?80:s===2?35:20;
+  ctx.setTransform(1,0,0,1,0,0);
+  for(let k=0;k<n;k++){ const p=parts[k], x=p.x*cv.width, y=p.y*cv.height, r=p.r*dpr;
+    if(s===3){ ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(x,y,r,0,6.3); ctx.fill(); }
+    else { ctx.fillStyle=s===2?(p.o<.5?"rgba(220,110,30,.85)":"rgba(190,140,40,.85)"):"rgba(255,190,210,.85)"; ctx.save(); ctx.translate(x,y); ctx.rotate(p.ph); ctx.fillRect(-r*1.6,-r*.8,r*3.2,r*1.6); ctx.restore(); } } }
+function voileNuit(){ const c=lumiere(heure()); if(c[0]>=254&&c[1]>=254&&c[2]>=254) return;
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation="multiply"; ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`; ctx.fillRect(0,0,cv.width,cv.height); ctx.globalCompositeOperation="source-over"; }
+
 // ---------- Règles ----------
 const capStock=()=>200+300*G.bld.filter(b=>BLD[b.t].stock).length;
 const capPop=()=>G.bld.reduce((s,b)=>s+(BLD[b.t].loge||0),0);
@@ -271,7 +322,7 @@ function update(dt){
   dt=Math.min(dt,.5)*G.speed; G.t+=dt;
   const cap=capStock(), R=G.res, add=(k,v)=>{ const n=Math.max(0,Math.min(cap,R[k]+v)); stats[k]=(stats[k]||0)+(n-R[k]); R[k]=n; };
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
-    const t=map[j][i].b; if(!t) continue; const d=BLD[t], m=multi(i,j);
+    const t=map[j][i].b; if(!t) continue; const d=BLD[t], m=multi(i,j)*sMult(t);
     if(d.besoin&&!actif(t,i,j)) continue;
     if(d.prod) for(const k in d.prod) add(k,d.prod[k]*m*dt);
     if(d.moud){ const q=Math.min(1,R.ble/(d.moud.ble*dt||1)); if(q>0&&R.farine<cap){ add("ble",-d.moud.ble*dt*q); add("farine",d.moud.farine*dt*q*m); } }
@@ -304,7 +355,7 @@ function majRes(){
   const pcap=capPop();
   $("res").innerHTML=cells+`<span class="r" title="Habitants / logements">${ic("habitant")}${Math.floor(G.pop)}/${pcap}${starving?' <small class="neg">famine !</small>':""}</span>`;
   const p=Math.floor(G.pop); $("rang").textContent=p>=100?"Royaume":p>=30?"Bourg":"Village";
-  $("jour").textContent="Jour "+(Math.floor(G.t/DAY)+1);
+  majCalendrier();
   ["bpause","b1","b2","b4"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":G.speed===1?"b1":G.speed===2?"b2":"b4").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
@@ -334,7 +385,7 @@ function majSide(){
   if(c.nat) h=`<h3>${NATNOM[c.nat]}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>${c.nat==="arbre"?"Alimente une scierie proche.":c.nat==="rocher"||c.nat==="minerai"?"Alimente une carrière proche.":"Décor naturel."} « Démolir » pour défricher.</div>`;
   if(c.b){ const d=BLD[c.b]; h+=`<div>${d.desc}</div>`;
     if(d.besoin&&!actif(c.b,t.i,t.j)) h+=`<div style="color:#ff9a80">⚠ Inactif : ${d.besoin.msg}</div>`;
-    if(d.prod||d.moud){ const m=multi(t.i,t.j); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}</div>`;
+    if(d.prod||d.moud){ const m=multi(t.i,t.j)*sMult(c.b); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}${sMult(c.b)!==1?" · "+SAISONS[saison()].n.toLowerCase()+" ×"+sMult(c.b).toFixed(2):""}</div>${SEAS_NOTE[c.b]?`<div class="m">Saisons — ${SEAS_NOTE[c.b]}</div>`:""}`;
       if(d.prod) h+=Object.entries(d.prod).map(([k,v])=>`<div>+${(v*m).toFixed(2)} ${ic(k,16)}/s</div>`).join("");
       if(d.moud) h+=`<div>−${(d.moud.ble*1).toFixed(1)} ${ic("ble",16)} → +${(d.moud.farine*m).toFixed(2)} ${ic("farine",16)}/s</div>`; }
     if(sel) h+=`<button onclick="demolir(${t.i},${t.j});sel=null;majSide()" style="margin-top:6px">Démolir</button>`;
@@ -358,6 +409,8 @@ function refreshUI(){ majRes(); majSide(); majMarche(); }
 $("bpause").onclick=()=>setSpeed(0); $("b1").onclick=()=>setSpeed(1); $("b2").onclick=()=>setSpeed(2); $("b4").onclick=()=>setSpeed(4);
 function setSpeed(s){ G.speed=s; refreshUI(); sauver(); }
 $("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; majMarche(); };
+$("bsaison").onclick=()=>{ dbgSaison=dbgSaison===null?0:dbgSaison>=3?null:dbgSaison+1; refreshUI(); toast(dbgSaison===null?"Saison réelle : "+SAISONS[saison()].n:"Saison forcée : "+SAISONS[dbgSaison].n); };
+$("bheure").onclick=()=>{ const L=[null,12,6.5,18.5,22,3]; dbgHeure=L[(L.indexOf(dbgHeure)+1)%L.length]; refreshUI(); toast(dbgHeure===null?"Heure réelle":"Heure forcée : "+dbgHeure+" h"); };
 let nouvT=0;
 $("bnew").onclick=()=>{
   if(!nouvT){ $("bnew").textContent="Sûr ? Re-clique"; nouvT=setTimeout(()=>{nouvT=0;$("bnew").textContent="Nouvelle partie";},3000); return; }
@@ -447,7 +500,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) sauver();
 let last=0, saveT=0, rateT=0;
 function frame(ts){
   const dt=Math.min(.1,(ts-last)/1000||0); last=ts;
-  update(dt);
+  update(dt); majParts(dt);
   rateT+=dt; saveT+=dt;
   if(rateT>=1){ const gs=Math.max(rateT*Math.max(G.speed,1),1e-6);
     if(G.speed>0){ rates={}; for(const k in stats) rates[k]=stats[k]/gs; }
@@ -476,22 +529,23 @@ function draw(){
     for(let i=Math.max(0,s-N+1);i<=Math.min(N-1,s);i++){
       const j=s-i, p=toWorld(i,j);
       if(p.x<x0||p.x>x1||p.y<y0||p.y>y1) continue;
-      const c=map[j][i], im=img[c.ground];
+      const c=map[j][i], im=tex(c.ground);
       const lx=X(p.x-126), ty=Y(p.y-63), rx=X(p.x+126), by=Y(p.y-63+im.height);
       ctx.drawImage(im,lx,ty,rx-lx+1,by-ty+1);
       if(c.nat) dessinNat(natSpr(c.nat,i,j),p,X,Y);
       if(c.b&&BLD[c.b].nspr) dessinNat(BLD[c.b].nspr,p,X,Y);
       else if(c.b){ const d=BLD[c.b], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k;
-        const bx=X(p.x-w/2), bt=Y(p.y-d.yt*k); ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y-d.yt*k+h)-bt); }
+        const bx=X(p.x-w/2), bt=Y(p.y-d.yt*k); ctx.drawImage(tex(d.spr),bx,bt,X(p.x+w/2)-bx,Y(p.y-d.yt*k+h)-bt); }
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
       if(ghost&&ghost.i===i&&ghost.j===j) drawGhost(p,i,j,X,Y,gt);
     }
   }
+  voileNuit(); dessinParts();
 }
 function dessinNat(name,p,X,Y,alpha){ // pointe basse du losange du sprite posée sur celle de la tuile
   const [tx,ty,w,h]=NAT[name], x0=p.x-tx, y0=p.y+63-ty; ctx.globalAlpha=alpha||1;
-  ctx.drawImage(img[name],X(x0),Y(y0),X(x0+w)-X(x0),Y(y0+h)-Y(y0)); ctx.globalAlpha=1;
+  ctx.drawImage(tex(name),X(x0),Y(y0),X(x0+w)-X(x0),Y(y0+h)-Y(y0)); ctx.globalAlpha=1;
 }
 function drawGhost(p,i,j,X,Y,gt){
   const refus=raisonRefus(gt,i,j), ok=!refus&&(moving||peutPayer(coutDe(gt)));

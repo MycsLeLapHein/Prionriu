@@ -36,6 +36,7 @@
 - [x] Cycle de jeu (tours ou temps) et sauvegarde locale
 
 ## 5. Contenu
+- [x] Saisons, date et heure réelles + jour/nuit : fait (v1, teintes en code ; sprites saisonniers à venir)
 - [ ] Génération procédurale de carte (rivières, forêts, champs)
 - [ ] Plusieurs types de bâtiments et d'unités/habitants
 - [ ] Événements, quêtes, objectifs
