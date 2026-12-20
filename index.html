@@ -712,6 +712,8 @@ addEventListener('beforeunload',()=>sauver());
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) sauver(); });
 
 // ---------- Vie : villageois, porteurs, animaux, fumée (petits sprites dessinés par code, aucune image requise) ----------
+// sommet de la cheminée de la maison, par rapport au centre de la tuile (unités du monde), selon le sprite saisonnier utilisé ; le miroir inverse dx
+const CHEM={ete:{dx:28,dy:-104},printemps:{dx:30,dy:-100},automne:{dx:30,dy:-101},hiver:{dx:-28,dy:-100},nuit:{dx:28,dy:-103}};
 const VIE={vill:[],ani:[],air:[],puffs:[],sync:0,fum:0,bk:new Map(),U:4};
 const VCOL=["#b5493a","#3f6fa8","#5e8a3e","#c08a2e","#7a4f9a","#9c5b2f","#3e8a86"], VHAIR=["#3b2a1a","#6b4423","#c9a24a","#222","#8a3b1a"], VSKIN=["#f0c9a0","#e0a97c","#c98d62"];
 const RCOL={bois:"#8a5a2b",ble:"#e6c35a",pierre:"#9a9a9a",poisson:"#8fb0c8",farine:"#f2eee4",or:"#e8c030"};
@@ -745,24 +747,38 @@ function syncVie(){
   // animaux selon la saison
   const s=saison(), jour=!nuitJeu();
   const eaux=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(eauLibre(i,j)) eaux.push([i,j]);
-  const cible={canard:eaux.length>4?[3,4,3,2][s]:0,lapin:[2,1,2,3][s],renard:[0,0,1,1][s],papillon:jour?[4,9,2,0][s]:0,oiseau:jour?[2,3,3,1][s]:0};
+  const cible={canard:eaux.length>4?[3,4,3,2][s]:0,lapin:[2,2,2,3][s],renard:[1,1,1,2][s],papillon:jour?[4,9,2,0][s]:0,oiseau:jour?[2,3,3,1][s]:0};
   const ajuste=(kind,n,mk)=>{ let a=VIE.ani.filter(e=>e.k===kind); while(a.length>n){ const x=a.pop(); VIE.ani.splice(VIE.ani.indexOf(x),1); } for(let c=a.length;c<n;c++){ const e=mk(); if(e) VIE.ani.push(e); } };
   const terre=()=>{ for(let n=0;n<40;n++){ const i=Math.floor(Math.random()*N), j=Math.floor(Math.random()*N), c=cell(i,j); if(marchable(i,j)&&!c.road&&!autourRoute(i,j)) return [i,j]; } return null; };
   ajuste("canard",cible.canard,()=>{ const w=rnd(eaux); return {k:"canard",i:w[0],j:w[1],ti:w[0],tj:w[1],wait:Math.random()*3,ph:Math.random()*6,dir:Math.random()<.5?1:-1}; });
-  ajuste("lapin",cible.lapin,()=>{ const t=terre(); return t&&{k:"lapin",i:t[0],j:t[1],ti:t[0],tj:t[1],wait:Math.random()*3,ph:0,dir:1,mv:false}; });
-  ajuste("renard",cible.renard,()=>{ const t=terre(); return t&&{k:"renard",i:t[0],j:t[1],ti:t[0],tj:t[1],wait:Math.random()*4,ph:0,dir:1,mv:false}; });
+  ajuste("lapin",cible.lapin,()=>{ const t=terre(); return t&&{k:"lapin",i:t[0],j:t[1],ti:t[0],tj:t[1],wait:Math.random()*2,ph:0,dir:1,mv:false,path:[],steps:5+Math.floor(Math.random()*10),away:0}; });
+  ajuste("renard",cible.renard,()=>{ const t=terre(); return t&&{k:"renard",i:t[0],j:t[1],ti:t[0],tj:t[1],wait:Math.random()*2,ph:0,dir:1,mv:false,path:[],steps:5+Math.floor(Math.random()*10),away:0}; });
   ajuste("papillon",cible.papillon,()=>{ const t=toWorld(Math.random()*N,Math.random()*N); return {k:"papillon",x:t.x,y:t.y-30,a:Math.random()*6.28,ph:Math.random()*6,c:rnd(["#f2c230","#f08a30","#ffffff","#7fb8ee","#e0709a"])}; });
   ajuste("oiseau",cible.oiseau,()=>{ const d=Math.random()<.5?1:-1; return {k:"oiseau",x:-d*(N*STEP_X+300)*Math.random(),y:63+Math.random()*2*N*STEP_Y*.8,d,ph:Math.random()*6,v:55+Math.random()*30,c:s===2?"#3a3a40":"#4a4038"}; });
 }
 function deplace(e,ti,tj,v,dt){ const dx=ti-e.i, dy=tj-e.j, d=Math.hypot(dx,dy); if(d<1e-3){ e.i=ti; e.j=tj; return true; }
   const m=Math.min(d,v*dt); e.i+=dx/d*m; e.j+=dy/d*m; if(dx-dy>.001) e.dir=1; else if(dx-dy<-.001) e.dir=-1; if(dx+dy>.001) e.front=true; else if(dx+dy<-.001) e.front=false; return m>=d-1e-6; }
+const surBord=(i,j)=>i===0||j===0||i===N-1||j===N-1;
+const sortieDir=(i,j)=>i===0?[-1,0]:j===0?[0,-1]:i===N-1?[1,0]:[0,1];
+function planAni(e){
+  const ex=explore(Math.round(e.i),Math.round(e.j),e.steps>0?7:80);
+  if(e.steps<=0){ // direction : un bord de la carte
+    const bords=ex.q.filter(([a,b])=>surBord(a,b)); if(bords.length){ const g=rnd(bords), p=cheminVers(ex,g[0],g[1]), [di,dj]=sortieDir(g[0],g[1]);
+      p.push([g[0]+di,g[1]+dj],[g[0]+di*2.2,g[1]+dj*2.2]); e.path=p; e.sortie=true; return; }
+    e.steps=6; }
+  const c=ex.q.filter((_,k)=>k>=3); if(!c.length){ e.wait=2; e.steps--; return; }
+  const g=rnd(c); e.path=cheminVers(ex,g[0],g[1]); e.steps--; }
+function rentreAni(e){
+  const bords=[]; for(let k=0;k<N;k++) for(const [a,b] of [[0,k],[N-1,k],[k,0],[k,N-1]]) if(marchable(a,b)) bords.push([a,b]);
+  const g=bords.length?rnd(bords):[Math.floor(N/2),Math.floor(N/2)], [di,dj]=sortieDir(g[0],g[1]);
+  e.i=g[0]+di*2.2; e.j=g[1]+dj*2.2; e.ti=e.i; e.tj=e.j; e.path=[[g[0]+di,g[1]+dj],g]; e.steps=6+Math.floor(Math.random()*14); e.mv=true; }
 function majVie(dt){
   VIE.sync-=dt; if(VIE.sync<=0){ VIE.sync=2; syncVie(); }
   const sv=Math.min(G.speed,3), d=dt*sv, nuit=nuitJeu();
   // fumée des cheminées
   VIE.fum+=d; if(VIE.fum>.4){ VIE.fum=0; const s=saison(), taux=[.18,.05,.2,.32][s]*(nuit?1.8:1);
     if(VIE.puffs.length<26) for(const m of listeBat(t=>t==="maison")){ if(Math.random()<taux){ const c=cell(m.i,m.j), p=toWorld(m.i,m.j), sb=sp("maison1"), yt=sb?sb.yt:138;
-      VIE.puffs.push({x:p.x+(c.flip?-1:1)*34,y:p.y-yt*.66,a:0,l:(VIMG.fumee&&VIMG.fumee.length?5.5:3.5)+Math.random()*1.5,vx:(Math.random()-.3)*8,sv:Math.floor(Math.random()*9),fl:Math.random()<.5?1:-1}); } } }
+      const ch=CHEM[dossierDe("maison1")||"ete"]||CHEM.ete; VIE.puffs.push({x:p.x+(c.flip?-1:1)*ch.dx,y:p.y+ch.dy,a:0,l:(VIMG.fumee&&VIMG.fumee.length?5.5:3.5)+Math.random()*1.5,vx:(Math.random()-.3)*8,sv:Math.floor(Math.random()*9),fl:Math.random()<.5?1:-1}); } } }
   const fsp=VIMG.fumee&&VIMG.fumee.length; for(const f of VIE.puffs){ f.a+=d; f.y-=(fsp?3:14)*d; f.x+=f.vx*(fsp?.25:1)*d; } VIE.puffs=VIE.puffs.filter(f=>f.a<f.l);
   for(const e of VIE.vill){
     e.ph+=d*9;
@@ -781,14 +797,20 @@ function majVie(dt){
     if(e.k==="papillon"){ e.ph+=d*14; e.a+=(Math.random()-.5)*5*d; e.x+=Math.cos(e.a)*28*d; e.y+=Math.sin(e.a)*18*d;
       const c=toWorld(N/2,N/2); if(Math.hypot(e.x-c.x,(e.y-c.y)*1.6)>N*STEP_X*.8) e.a=Math.atan2(c.y-e.y,c.x-e.x); continue; }
     if(e.k==="oiseau"){ e.ph+=d*8; e.x+=e.d*e.v*d; e.y+=Math.sin(e.ph*.2)*6*d; if(Math.abs(e.x)>N*STEP_X+400){ e.d=-e.d; e.y=63+Math.random()*2*N*STEP_Y*.8; } continue; }
-    if(nuit&&e.k!=="canard") continue;
+    if(e.k==="lapin"||e.k==="renard"){ // promenade continue ; de temps en temps on sort par un bord de la carte et on revient plus tard par un autre
+      if(e.away>0){ e.away-=d; if(e.away<=0) rentreAni(e); continue; }
+      e.ph+=d*10;
+      if(e.path.length){ const [ti,tj]=e.path[0]; if(e.ti!==ti||e.tj!==tj){ e.ti=ti; e.tj=tj; e.sd=Math.hypot(ti-e.i,tj-e.j)||1; }
+        e.mv=true; if(deplace(e,ti,tj,e.k==="renard"?1.4:1.7,d)){ e.path.shift(); if(!e.path.length){ e.mv=false; if(e.sortie){ e.sortie=false; e.away=(e.k==="renard"?25:15)+Math.random()*35; } else e.wait=e.k==="renard"?.2+Math.random()*1.2:(Math.random()<.5?.05:.5+Math.random()*2); } } continue; }
+      e.mv=false; e.wait-=d; if(e.wait>0) continue;
+      planAni(e); continue; }
     e.ph+=d*(e.k==="canard"?2:10);
     if(e.i!==e.ti||e.j!==e.tj){ e.mv=true; if(deplace(e,e.ti,e.tj,e.k==="canard"?.35:e.k==="renard"?1.3:1.6,d)){ e.mv=false; e.wait=e.k==="canard"?2+Math.random()*5:e.k==="lapin"?(Math.random()<.6?.05:1+Math.random()*3):.1+Math.random()*1.5; } continue; }
     e.wait-=d; if(e.wait>0) continue;
     const ds=Object.values(DIRS).map(([a,b])=>[Math.round(e.i)+a,Math.round(e.j)+b]).filter(([a,b])=>e.k==="canard"?eauLibre(a,b):marchable(a,b)&&!cell(a,b).road);
     if(ds.length){ const t=rnd(ds); e.ti=t[0]; e.tj=t[1]; e.sd=Math.hypot(e.ti-e.i,e.tj-e.j)||1; } else e.wait=3;
   }
-  VIE.bk.clear(); for(const e of [...VIE.vill,...VIE.ani]){ if(e.hide>0||e.x!==undefined) continue; const k=Math.round(e.j)*N+Math.round(e.i); (VIE.bk.get(k)||VIE.bk.set(k,[]).get(k)).push(e); }
+  VIE.bk.clear(); for(const e of [...VIE.vill,...VIE.ani]){ if(e.hide>0||e.away>0||e.x!==undefined) continue; const k=Math.max(0,Math.min(N-1,Math.round(e.j)))*N+Math.max(0,Math.min(N-1,Math.round(e.i))); (VIE.bk.get(k)||VIE.bk.set(k,[]).get(k)).push(e); }
 }
 function arrive(e){
   if(e.role==="por"){ e.hide=1.2+Math.random(); if(e.charge){ e.charge=null; e.wait=.3; } else { e.charge=e.res; e.wait=.3; e.versStock=true; } return; }
