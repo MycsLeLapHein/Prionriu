@@ -766,8 +766,13 @@ function majVie(dt){
   for(const f of VIE.puffs){ f.a+=d; f.y-=14*d; f.x+=f.vx*d; } VIE.puffs=VIE.puffs.filter(f=>f.a<f.l);
   for(const e of VIE.vill){
     e.ph+=d*9;
-    if(e.hide>0){ e.hide-=d; continue; }
-    if(nuit&&e.role==="vil"){ e.mv=false; continue; }
+    if(e.role==="vil"){
+      if(nuit&&!e.rentre){ e.rentre=true; if(!(e.hide>0)){ // la nuit tombe : on rentre chez soi et on y dort
+        const ex=explore(Math.round(e.i),Math.round(e.j),40), g=porte(e.home.i,e.home.j);
+        if(g&&ex.prev.has(key(g[0],g[1]))&&(g[0]!==Math.round(e.i)||g[1]!==Math.round(e.j))){ e.path=cheminVers(ex,g[0],g[1]); } else { e.path=[]; e.hide=1e6; } } }
+      if(!nuit&&e.rentre){ e.rentre=false; e.hide=Math.random()*5; e.wait=0; }   // le jour se lève : on ressort à des moments différents
+    }
+    if(e.hide>0){ if(!(nuit&&e.hide>1e5)) e.hide-=d; if(e.hide<=0&&nuit&&e.role==="vil") e.rentre=false; continue; }
     if(e.path.length){ const [ti,tj]=e.path[0]; e.mv=true; if(deplace(e,ti,tj,1.1,d)) e.path.shift(); if(!e.path.length){ e.mv=false; arrive(e); } continue; }
     e.mv=false; e.wait-=d; if(e.wait>0) continue;
     choisir_(e);
@@ -787,6 +792,7 @@ function majVie(dt){
 }
 function arrive(e){
   if(e.role==="por"){ e.hide=1.2+Math.random(); if(e.charge){ e.charge=null; e.wait=.3; } else { e.charge=e.res; e.wait=.3; e.versStock=true; } return; }
+  if(e.rentre&&nuitJeu()){ e.hide=1e6; return; }
   if(e.versMaison){ e.versMaison=false; e.hide=2+Math.random()*5; }
 }
 function choisir_(e){
@@ -803,7 +809,7 @@ function choisir_(e){
   if(Math.random()<.3){ const g=porte(e.home.i,e.home.j); if(g&&ex.prev.has(key(g[0],g[1]))&&(g[0]!==Math.round(e.i)||g[1]!==Math.round(e.j))){ e.path=cheminVers(ex,g[0],g[1]); e.versMaison=true; return; } }
   const c=ex.q.slice(1); if(!c.length){ e.wait=4; return; }
   let g=rnd(c); const r=rnd(c); if(cell(r[0],r[1]).road&&!cell(g[0],g[1]).road) g=r;
-  e.path=cheminVers(ex,g[0],g[1]); e.wait=1+Math.random()*4;
+  e.path=cheminVers(ex,g[0],g[1]); e.wait=.3+Math.random()*2;
 }
 // dessin : petits rectangles « pixel art » (1 px de sprite = U unités du monde)
 function rc(X,Y,cx,cy,s,U,gx,gy,gw,gh,col){ ctx.fillStyle=col; const x=cx+(s>0?gx:-gx-gw)*U, y=cy+gy*U, x2=X(x+gw*U), y2=Y(y+gh*U); ctx.fillRect(X(x),Y(y),Math.max(1,x2-X(x)),Math.max(1,y2-Y(y))); }
