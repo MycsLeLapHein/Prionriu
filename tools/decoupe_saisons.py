@@ -78,7 +78,7 @@ def bat(saison,feuille,noms,cols,rows):
         if nom is None: continue
         s=rogner(cle(cel)); e=TW/s.width; s=s.resize((TW,round(s.height*e)),Image.NEAREST)
         if saison=="hiver":  # fumée verdie par la clé : on la rend blanche
-            p=np.asarray(s).copy(); m=(p[...,1]>p[...,0]+22)&(p[...,1]>p[...,2]+22)&(p[...,1]>150)
+            p=np.asarray(s).copy(); m=(p[...,1]>p[...,0]+22)&(p[...,1]>p[...,2]+22)&(p[...,1]>150)&(p[...,3]>0)
             p[m,0]=p[m,1]=p[m,2]=235; p[m,3]=110; s=Image.fromarray(p,"RGBA")
         sauver(saison,nom,s,"bat",yt=round(s.height-81-4))
 
@@ -98,5 +98,53 @@ bat("automne","champs_4saisons.jpg",[None,None,"champ_ble",None],4,1)
 bat("hiver","champs_4saisons.jpg",[None,None,None,"champ_ble"],4,1)
 bat("hiver","moulin_pecheur_hiver.jpg",["moulin_eau","pecheur"],2,1)
 bat("hiver","maisons_ferme_hiver.jpg",["maison1","maison2","ferme",None,None],5,1)
+
+def composantes(im,dil=6):
+    """Objets séparés d'une planche (alpha>40), réduits à 1/2 pour aller vite ; renvoie [(bbox, rognage)]"""
+    from collections import deque
+    al=np.asarray(im.getchannel("A"))>40; h,w=al.shape
+    sm=al[::2,::2]; lab=np.zeros(sm.shape,np.int32); n=0; boxes=[]
+    # dilatation pour relier les petits morceaux d'un même bâtiment
+    d=sm.copy()
+    for _ in range(dil): z=d.copy(); z[1:]|=d[:-1]; z[:-1]|=d[1:]; z[:,1:]|=d[:,:-1]; z[:,:-1]|=d[:,1:]; d=z
+    for y0 in range(d.shape[0]):
+        for x0 in range(d.shape[1]):
+            if d[y0,x0] and not lab[y0,x0]:
+                n+=1; q=deque([(y0,x0)]); lab[y0,x0]=n; ys=[y0]; xs=[x0]
+                while q:
+                    y,x=q.popleft()
+                    for yy,xx in ((y+1,x),(y-1,x),(y,x+1),(y,x-1)):
+                        if 0<=yy<d.shape[0] and 0<=xx<d.shape[1] and d[yy,xx] and not lab[yy,xx]:
+                            lab[yy,xx]=n; q.append((yy,xx)); ys.append(yy); xs.append(xx)
+                if len(ys)>1500: boxes.append((min(xs)*2-8,min(ys)*2-8,max(xs)*2+10,max(ys)*2+10,len(ys),n))
+    global LAB; LAB=np.kron(lab,np.ones((2,2),np.int32))[:h,:w]
+    return boxes
+
+def bat_comp(saison,feuille,noms,mode,largeurs=None,dil=6):
+    """mode : 'row' (une rangée, tri par x), 'grid' (2 rangées de 3), 'chat' (grand, haut-droit, bas-droit)"""
+    im=cle(Image.open(os.path.join(SRC,feuille)).convert("RGB")); b=composantes(im,dil)
+    if mode=="row": b.sort(key=lambda t:t[0])
+    elif mode=="grid": b.sort(key=lambda t:((t[1]+t[3])/2>im.height*.5,(t[0]+t[2])/2))
+    else:
+        b.sort(key=lambda t:-t[4]); g=b[0]; r=sorted(b[1:],key=lambda t:t[1]); b=[g]+r
+    assert len(b)==len(noms),(feuille,len(b),noms)
+    for nom,bb in zip(noms,b):
+        if nom is None: continue
+        own=im.copy(); a=np.asarray(own).copy(); a[LAB!=bb[5],3]=0; own=Image.fromarray(a,"RGBA")   # ne garde que cet objet
+        s=rogner(own.crop((max(bb[0],0),max(bb[1],0),min(bb[2],im.width),min(bb[3],im.height))))
+        W=(largeurs or {}).get(nom,TW); e=W/s.width; s=s.resize((W,round(s.height*e)),Image.NEAREST)
+        p=np.asarray(s).copy(); hh=int(s.height*.45)   # fumée verdie par la clé
+        m=(p[...,1]>p[...,0]+22)&(p[...,1]>p[...,2]+22)&(p[...,1]>150); m[hh:]=False; m&=p[...,3]>0
+        p[m,0]=p[m,1]=p[m,2]=235; p[m,3]=110; s=Image.fromarray(p,"RGBA")
+        sauver(saison,nom,s,"bat",yt=round(s.height-85*W/TW))
+
+PROD=["scierie","carriere","entrepot","marche","puits","moulin_vent"]; CHAT=["chateau","chapelle","tour"]; MAIS=["maison1","maison2","ferme","champ_ble","potager"]
+LARG={"chateau":504}
+for sai in ("hiver","nuit","automne","printemps"):
+    bat_comp(sai,f"batiments_{sai}_prod.jpg",PROD,"grid")
+    bat_comp(sai,f"batiments_{sai}_chateau.jpg",CHAT,"chat",LARG)
+    if sai!="hiver": 
+        bat_comp(sai,f"batiments_{sai}_moulin_pecheur.jpg",["moulin_eau","pecheur"],"row",dil=2)
+        bat_comp(sai,f"batiments_{sai}_maisons.jpg",MAIS,"row",dil=2)
 json.dump(MAN,open(os.path.join(OUT,"manifest.json"),"w"),separators=(",",":"))
 print({k:len(v) for k,v in MAN.items()})

@@ -92,3 +92,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — saisons réelles (teintes en code, neige/feuilles/pétales, effets : blé, moulin, pêche, scierie), date/heure réelles, jour/nuit, boutons debug Saison/Heure.*
 
 *Journal : 2026-12-20 — sprites saisonniers branchés (assets/saisons/, tools/decoupe_saisons.py) ; teinte automatique en secours.*
+
+*Journal : 2026-12-20 — bâtiments saisonniers (hiver/automne/printemps) et de nuit (fenêtres allumées) branchés ; château, chapelle, tour, puits, moulin à vent prêts pour plus tard.*
