@@ -60,6 +60,17 @@ def nature(saison,feuille,noms,cols,rows,echelle,epais,flip=()):
         s=rogner(cle(cel)); s=s.resize((round(s.width*echelle),round(s.height*echelle)),Image.NEAREST)
         sauver(saison,nom,s,"nat",tx=round(pied(s),1),ty=s.height-1-epais)
 
+def sans_liseré(im):
+    """Efface le liseré sombre du bord des tuiles d'herbe (les tuiles se raccordent sans lignes visibles)."""
+    a=np.asarray(im).copy(); al=a[...,3]>128
+    er=al.copy()
+    for _ in range(3): z=er.copy(); z[1:]&=er[:-1]; z[:-1]&=er[1:]; z[:,1:]&=er[:,:-1]; z[:,:-1]&=er[:,1:]; er=z
+    ring=al&~er
+    lum=a[...,:3].astype(float)@[.3,.59,.11]; med=np.median(lum[er]); col=np.median(a[er][:,:3],axis=0)
+    dark=ring&(lum<med*.78)&(a[...,1]>=a[...,0]-6)          # vert foncé, pas le brun de la tranche
+    a[dark,:3]=col.astype(np.uint8)
+    return Image.fromarray(a,"RGBA")
+
 def sol(saison,feuille,noms,cols,rows,flip=()):
     im=Image.open(os.path.join(SRC,feuille)).convert("RGB")
     for nom,cel in zip(noms,cellules(im,cols,rows)):
@@ -68,6 +79,7 @@ def sol(saison,feuille,noms,cols,rows,flip=()):
         else: fl=False
         s=rogner(cle(cel)); e=TW/s.width; s=s.resize((TW,round(s.height*e)),Image.NEAREST)
         if fl: s=s.transpose(Image.FLIP_LEFT_RIGHT)
+        if saison in ("printemps","automne") and nom.startswith("herbe"): s=sans_liseré(s)
         c=Image.new("RGBA",(TW,max(144,s.height)),(0,0,0,0)); c.paste(s,(0,c.height-s.height)); 
         if c.height>144: c=c.crop((0,c.height-144,TW,c.height))
         sauver(saison,nom,c,"sol")
