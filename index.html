@@ -237,7 +237,7 @@ function appliquer(g){
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
   const ANC={bosquet:"arbre",cailloux:"rocher"}; g.bld.forEach(b=>{ if(ANC[b.t]&&inMap(b.i,b.j)) (g.nat=g.nat||[]).push([b.i,b.j,ANC[b.t]]); }); g.bld=g.bld.filter(b=>!ANC[b.t]);
   g.bld=g.bld.filter(b=>{ if(inMap(b.i,b.j)&&map[b.j][b.i].cst){ if(BLD[b.t]) for(const k in BLD[b.t].cout) g.res[k]=(g.res[k]||0)+BLD[b.t].cout[k]; return false; } return true; });
-  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; } });
+  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; map[b.j][b.i].lv=ameliorable(b.t)?lvDe(b):1; } });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
   raccorderTout();
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.cst||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
@@ -246,8 +246,8 @@ function sauver(){
   try{
     const roads=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].road) roads.push([i,j]);
     G.roads=roads; G.plein=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].plein) G.plein.push([i,j]); G.nat=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].nat) G.nat.push([i,j,map[j][i].nat]);
-    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b,f:map[j][i].flip?1:0});
-    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t,f:moving.f?1:0});
+    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b,f:map[j][i].flip?1:0,n:map[j][i].lv>1?map[j][i].lv:undefined});
+    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t,f:moving.f?1:0,n:moving.lv>1?moving.lv:undefined});
     localStorage.setItem(SAVE_KEY,JSON.stringify(G));
   }catch(e){}
 }
@@ -340,8 +340,21 @@ function voileNuit(){ const c=lumiere(heure()); if(c[0]>=254&&c[1]>=254&&c[2]>=2
 
 // ---------- Règles ----------
 const CAP_BASE=300;   // plafond de départ ; les quêtes/récompenses relèveront G.capBonus
-const capStock=()=>CAP_BASE+(G.capBonus||0)+250*G.bld.filter(b=>BLD[b.t].stock).length;
-const capPop=()=>CH().loge+G.bld.reduce((s,b)=>s+(BLD[b.t].loge||0),0);
+// Niveaux de bâtiment : 1 à 3 (production ×1 / ×1,5 / ×2, logement +2 par niveau, entrepôt +150 par niveau). Niveau 2 dès 15 habitants, niveau 3 dès 30.
+const LV_MAX=3, LV_POP=[0,0,15,30], LV_COUT=[0,0,2,4];   // coût = coût de base × LV_COUT[niveau visé]
+const lvDe=b=>Math.max(1,Math.min(LV_MAX,(b&&b.n)||1));
+const ameliorable=t=>{ const d=BLD[t]; return !!(d&&(d.prod||d.moud||d.loge||d.stock)); };
+const lvMult=n=>1+.5*(n-1);
+function lvCell(i,j){ const c=cell(i,j); return c&&c.lv>1?Math.min(LV_MAX,c.lv):1; }
+const capStock=()=>CAP_BASE+(G.capBonus||0)+G.bld.reduce((s,b)=>s+(BLD[b.t].stock?BLD[b.t].stock+150*(lvDe(b)-1):0),0);
+const capPop=()=>CH().loge+G.bld.reduce((s,b)=>s+(BLD[b.t].loge?BLD[b.t].loge+2*(lvDe(b)-1):0),0);
+function coutAmelio(t,n){ const o={}; for(const k in BLD[t].cout) o[k]=BLD[t].cout[k]*LV_COUT[n]; return o; }
+function ameliorer(i,j){ const c=cell(i,j); if(!c||!c.b||!ameliorable(c.b)) return; const n=lvCell(i,j);
+  if(n>=LV_MAX){ toast("Niveau maximum"); return; }
+  if(!G.q.tout&&Math.floor(G.pop)<LV_POP[n+1]){ toast("Il faut "+LV_POP[n+1]+" habitants pour passer au niveau "+(n+1)); return; }
+  const cout=coutAmelio(c.b,n+1); if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return; }
+  payer(cout); c.lv=n+1; G.bld=G.bld.filter(b=>!(b.i===i&&b.j===j)); G.bld.push({i,j,t:c.b,f:c.flip?1:0,n:c.lv});
+  toast(BLD[c.b].nom+" niveau "+c.lv); tickQuetes(); sauver(); refreshUI(); majSide(); }
 const autourEau=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&isWater(o)&&o.k!=="pont"; });
 const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&(o.road||o.k==="pont"); });
 function multi(i,j){ return 1+(autourEau(i,j)?.25:0)+(autourRoute(i,j)?.25:0); }
@@ -384,16 +397,16 @@ function deplacer(i,j){
   const c=cell(i,j); if(!c) return;
   if(!moving){
     if(!c.b){ toast("Clique d'abord un bâtiment"); return; }
-    moving={t:c.b,i,j,f:c.flip}; c.b=null; c.flip=false; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
+    moving={t:c.b,i,j,f:c.flip,lv:c.lv}; c.b=null; c.flip=false; c.lv=1; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
   }
   const r=raisonRefus(moving.t,i,j); if(r){ toast(r); return; }
-  c.b=moving.t; c.flip=orientationAuto(moving.t,i,j); rotPref=null; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
+  c.b=moving.t; c.lv=moving.lv||1; c.flip=orientationAuto(moving.t,i,j); rotPref=null; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
   if(c.cst){ toast("Le château ne peut pas être démoli"); return; }
   if(c.nat){ const g=c.nat==="arbre"?{bois:3}:c.nat==="rocher"?{pierre:3}:c.nat==="minerai"?{pierre:5,or:3}:{bois:1}; payer(g,+1); c.nat=null; toast("Défriché ("+Object.entries(g).map(([k,v])=>"+"+v+" "+RNAME[k].toLowerCase()).join(", ")+")"); }
-  else if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
+  else if(c.b){ const d=BLD[c.b]; const rem={}, fl=1+(c.lv>1?LV_COUT.slice(2,c.lv+1).reduce((a,b)=>a+b,0):0); for(const k in d.cout) rem[k]=Math.floor(d.cout[k]*fl/2); payer(rem,+1); c.b=null; c.lv=1; toast("Démoli (50 % rendus)"); }
   else if(c.road){ c.road=false; c.plein=false; refreshRoads(i,j); toast("Chemin retiré"); }
   else return;
   sauver(); refreshUI();
@@ -404,7 +417,7 @@ function update(dt){
   dt=Math.min(dt,.5)*G.speed; G.t+=dt;
   const cap=capStock(), R=G.res, add=(k,v)=>{ const n=Math.max(0,Math.min(cap,R[k]+v)); stats[k]=(stats[k]||0)+(n-R[k]); R[k]=n; };
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
-    const t=map[j][i].b; if(!t) continue; const d=BLD[t], m=multi(i,j)*sMult(t);
+    const t=map[j][i].b; if(!t) continue; const d=BLD[t], m=multi(i,j)*sMult(t)*lvMult(lvCell(i,j));
     if(d.besoin&&!actif(t,i,j)) continue;
     if(d.prod) for(const k in d.prod) add(k,d.prod[k]*m*dt);
     if(d.moud){ const q=Math.min(1,R.ble/(d.moud.ble*dt||1)); if(q>0&&R.farine<cap){ add("ble",-d.moud.ble*dt*q); add("farine",d.moud.farine*dt*q*m); } }
@@ -486,9 +499,11 @@ function majSide(){
   if(c.nat) h=`<h3>${NATNOM[c.nat]}</h3><div class="m">Tuile (${t.i}, ${t.j})</div><div>${c.nat==="arbre"?"Alimente une scierie proche.":c.nat==="rocher"||c.nat==="minerai"?"Alimente une carrière proche.":"Décor naturel."} « Démolir » pour défricher.</div>`;
   if(c.b){ const d=BLD[c.b]; h+=`<div>${d.desc}</div>`;
     if(d.besoin&&!actif(c.b,t.i,t.j)) h+=`<div style="color:#ff9a80">⚠ Inactif : ${d.besoin.msg}</div>`;
-    if(d.prod||d.moud){ const m=multi(t.i,t.j)*sMult(c.b); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}${sMult(c.b)!==1?" · "+SAISONS[saison()].n.toLowerCase()+" ×"+sMult(c.b).toFixed(2):""}</div>${SEAS_NOTE[c.b]?`<div class="m">Saisons — ${SEAS_NOTE[c.b]}</div>`:""}`;
+    if(d.prod||d.moud){ const lv=lvCell(t.i,t.j), m=multi(t.i,t.j)*sMult(c.b)*lvMult(lv); h+=`<div class="m">Rendement ×${m.toFixed(2)}${autourEau(t.i,t.j)?" (eau +25 %)":""}${autourRoute(t.i,t.j)?" (chemin +25 %)":""}${sMult(c.b)!==1?" · "+SAISONS[saison()].n.toLowerCase()+" ×"+sMult(c.b).toFixed(2):""}</div>${SEAS_NOTE[c.b]?`<div class="m">Saisons — ${SEAS_NOTE[c.b]}</div>`:""}`;
       if(d.prod) h+=Object.entries(d.prod).map(([k,v])=>`<div>+${(v*m).toFixed(2)} ${ic(k,16)}/s</div>`).join("");
       if(d.moud) h+=`<div>−${(d.moud.ble*1).toFixed(1)} ${ic("ble",16)} → +${(d.moud.farine*m).toFixed(2)} ${ic("farine",16)}/s</div>`; }
+    if(ameliorable(c.b)){ const lv=lvCell(t.i,t.j); h+=`<div class="m">Niveau ${lv}/${LV_MAX}${d.loge?` · loge ${d.loge+2*(lv-1)}`:""}${d.stock?` · stock +${d.stock+150*(lv-1)}`:""}</div>`;
+      if(sel&&lv<LV_MAX){ const co=coutAmelio(c.b,lv+1), pk=!G.q.tout&&Math.floor(G.pop)<LV_POP[lv+1]; h+=`<button onclick="ameliorer(${t.i},${t.j})" style="margin-top:6px" ${peutPayer(co)&&!pk?"":"disabled"}>Améliorer → niv. ${lv+1}</button> <span class="cout">${coutHTML(co)}</span>${pk?`<div class="m">Requiert ${LV_POP[lv+1]} habitants</div>`:""}`; } }
     if(sel) h+=`<button onclick="demolir(${t.i},${t.j});sel=null;majSide()" style="margin-top:6px">Démolir</button>`;
   } else if(sel&&!c.cst) h+=`<div class="m">Choisis un bâtiment dans le menu pour construire ici.</div><button onclick="construireIci()" style="margin-top:6px;display:none"></button>`;
   e.innerHTML=h; e.style.display="block";
@@ -533,6 +548,8 @@ const QUETES=[
  {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:40,pierre:15},unl:["marche"]}},
  {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:30},unl:["entrepot"]}},
  {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:50,bois:30}}},
+ {id:"ameliore",req:["marche"],t:"Un bâtiment amélioré",d:"Améliore un bâtiment au niveau 2 (sélectionne-le, bouton Améliorer ; il faut 15 habitants) : il produit 50 % de plus.",cond:{lvb:2},rec:{res:{or:70,bois:40,pierre:20}}},
+ {id:"maitre",req:["ameliore"],t:"Maître bâtisseur",d:"Amène un bâtiment au niveau 3 (30 habitants) : production doublée.",cond:{lvb:3},rec:{res:{or:150,pierre:60}}},
  {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:60,pierre:30},cap:200}},
  {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:100},cap:300,unl:["comptoir"]}},
  {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:200},cap:500}},
@@ -553,6 +570,7 @@ function qProg(q){ const c=q.cond;
   if(c.b) return [Math.min(compte(c.b),c.n),c.n];
   if(c.routes) return [Math.min(G.q.routes||0,c.routes),c.routes];
   if(c.pop) return [Math.floor(G.pop),c.pop];
+  if(c.lvb){ let m=1; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b&&map[j][i].lv>m) m=map[j][i].lv; return [Math.min(m,c.lvb),c.lvb]; }
   if(c.car) return [Math.min(G.com.n||0,c.car),c.car];
   if(c.niv) return [Math.min(nivRel(VILLAGES[0].id),c.niv),c.niv];
   return [Math.floor(G.res[c.res]),c.n]; }
@@ -837,8 +855,8 @@ function choisir_(e){
 function rc(X,Y,cx,cy,s,U,gx,gy,gw,gh,col){ ctx.fillStyle=col; const x=cx+(s>0?gx:-gx-gw)*U, y=cy+gy*U, x2=X(x+gw*U), y2=Y(y+gh*U); ctx.fillRect(X(x),Y(y),Math.max(1,x2-X(x)),Math.max(1,y2-Y(y))); }
 function ombre(X,Y,cx,cy,w){ ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(X(cx),Y(cy),Math.max(1,X(cx+w)-X(cx)),Math.max(1,Y(cy+w*.35)-Y(cy)),0,0,6.3); ctx.fill(); }
 // Sprites optionnels (assets/vie/*.png, planches de N poses, fond vert #00FF00) : s'ils sont absents, on garde le dessin par code
-const VSPR={villageois:{n:4,h:58,lignes:2},canard:{n:4,h:26},lapin:{n:4,h:30},renard:{n:4,h:34},oiseau:{n:4,h:30},papillon:{n:4,h:22},fumee:{n:8,h:36,fixe:true}};
-const VIMG={};   // nom -> [{poses:[canvas...]}...] (plusieurs variantes possibles)
+const VSPR={villageois:{n:4,h:58,lignes:2,vars:["","1","2","3","4"]},canard:{n:4,h:26},lapin:{n:4,h:30},renard:{n:4,h:34},oiseau:{n:4,h:30},papillon:{n:4,h:22},fumee:{n:8,h:36,fixe:true,vars:["","1"]}};
+const VIMG={};   // nom -> [{poses:[canvas...]}...] (plusieurs variantes possibles : lister les suffixes existants dans `vars` de VSPR, sinon 404 inutiles)
 function decoupePlanche(im,n,lignes,fixe){ const W0=im.width,H0=im.height,cw=Math.floor(W0/n),ch=Math.floor(H0/(lignes||1));
   const src=document.createElement("canvas"); src.width=W0; src.height=H0; const sc=src.getContext("2d",{willReadFrequently:true}); sc.drawImage(im,0,0);
   const d=sc.getImageData(0,0,W0,H0), a=d.data;
@@ -854,7 +872,7 @@ function decoupePlanche(im,n,lignes,fixe){ const W0=im.width,H0=im.height,cw=Mat
   return {rows,mh}; }
 const VICO={};
 function chargeVie(){ for(const k of RES){ const im=new Image(); im.onload=()=>{VICO[k]=im;}; im.src=`assets/icones/${k}.png`; } for(const [nom,df] of Object.entries(VSPR)){ VIMG[nom]=[];
-    for(const suf of ["","1","2","3","4"]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes,df.fixe); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
+    for(const suf of df.vars||[""]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes,df.fixe); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
       im.src=`assets/vie/${nom}${suf}.png`; } } }
 function sprVie(nom,e,fr,ligne,cx,cy,s,X,Y){ const L=VIMG[nom]; if(!L||!L.length) return false; const v=L[(e.vi||0)%L.length], row=v.rows[Math.min(ligne||0,v.rows.length-1)], c=row[fr%row.length]||row.find(Boolean); if(!c) return false;
   const k=VSPR[nom].h/v.mh, w=c.width*k, h=c.height*k, x=cx-w/2, y=cy-h;
@@ -951,7 +969,10 @@ function draw(){
       else if(c.b){ const fl=orienteEau(c.b,i,j), d=BLD[c.b], sb=sp(d.spr), o=sb?tex(d.spr):img[d.spr], w=sb?sb.w:d.w, yt=sb?sb.yt:d.yt, k=w/o.width, h=o.height*k;
         const bx=X(p.x-w/2), bt=Y(p.y-yt*k);
         if(fl){ ctx.save(); ctx.translate(2*X(p.x),0); ctx.scale(-1,1); }
-        ctx.drawImage(tex(d.spr),bx,bt,X(p.x+w/2)-bx,Y(p.y-yt*k+h)-bt); if(fl) ctx.restore(); }
+        ctx.drawImage(tex(d.spr),bx,bt,X(p.x+w/2)-bx,Y(p.y-yt*k+h)-bt); if(fl) ctx.restore();
+        if(c.lv>1){ const z=X(1)-X(0), fs=Math.max(8,Math.round(22*z)); ctx.font="bold "+fs+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+          const tx=["","","II","III"][c.lv], bw=fs*(.9+.45*tx.length), bh=fs*1.15, cx=X(p.x), cy=Y(p.y+34); ctx.fillStyle="rgba(40,24,8,.82)"; ctx.strokeStyle="#e8c25a"; ctx.lineWidth=Math.max(1,z*1.5);
+          ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/3); ctx.fill(); ctx.stroke(); ctx.fillStyle="#ffe08a"; ctx.fillText(tx,cx,cy+1); } }
       vieTuile(i,j,X,Y);
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
