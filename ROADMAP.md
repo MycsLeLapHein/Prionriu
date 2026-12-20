@@ -21,11 +21,11 @@
 - [x] Détourage / découpe en sprites, dossier `assets/`
 
 ## 3. Prototype technique
-- [ ] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
-- [ ] Rendu d'une carte isométrique (grille de losanges)
-- [ ] Caméra : déplacement, zoom
-- [ ] Sélection de tuile (souris / tactile)
-- [ ] Carte de test avec terrain, rivière, forêt, montagne
+- [x] Structure du dépôt (`index.html`, `assets/`, `src/` si besoin)
+- [x] Rendu d'une carte isométrique (grille de losanges)
+- [x] Caméra : déplacement, zoom
+- [x] Sélection de tuile (souris / tactile)
+- [x] Carte de test avec terrain, rivière, chemins, pont (forêt/montagne : à ajouter quand les sprites existeront)
 - [ ] Publication via GitHub Pages (jeu jouable en ligne)
 
 ## 4. Gameplay de base
