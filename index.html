@@ -33,6 +33,9 @@
   .b .c span.no{color:#ff8a70} .b .c img{display:inline;height:12px;margin:0;vertical-align:middle}
   #market{position:fixed;right:8px;top:64px;padding:8px 10px;font-size:13px;display:none}
   #market table{border-collapse:collapse} #market td{padding:2px 4px} #market td img{height:18px;vertical-align:middle}
+  #comm{position:fixed;right:8px;top:64px;width:min(360px,94vw);max-height:calc(100vh - 150px);overflow-y:auto;padding:8px 10px;font-size:13px;line-height:1.35;display:none}
+  #comm .ct{border-top:1px solid #B8860B88;padding:5px 0} #comm .ct img{height:16px;vertical-align:middle} #comm .m{color:#CBB378} #comm .x{float:right;padding:0 6px}
+  #comm .bar{height:6px;background:#14110A;border-radius:3px;margin:2px 0} #comm .bar i{display:block;height:100%;background:#F2C230;border-radius:3px}
   #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,17,10,.92);padding:6px 14px;border-radius:6px;border:1px solid #B8860B;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#14110A;font-size:22px}
   #quetes{position:fixed;right:8px;top:64px;width:min(430px,94vw,calc((100vh - 150px)*1.18));aspect-ratio:464/392;display:none;color:#3b2a10;background:url(assets/ui/parchemin.png?v=4) center/100% 100% no-repeat;filter:drop-shadow(0 4px 8px #000b)}
@@ -54,10 +57,11 @@
   <div id="res" class="pan"></div>
   <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
     
-    <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
+    <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bcom" style="display:none">🐎 Commerce</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
 <div id="side" class="pan"></div>
 <div id="market" class="pan"></div>
+<div id="comm" class="pan"></div>
 <div id="quetes"></div>
 <div id="qnotif"></div>
 <div id="build" class="pan"><div id="tabs"></div><div id="items"></div></div>
@@ -95,6 +99,7 @@ const BLD = {
   scierie:   {besoin:{k:"arbre",r:4,msg:"Une scierie exige des arbres à moins de 4 tuiles (arbres naturels)"},nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
   carriere:  {besoin:{k:"rocher",r:4,msg:"Une carrière exige des rochers à moins de 4 tuiles (rochers naturels)"},nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
   marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
+  comptoir:  {nom:"Comptoir",     spr:"entrepot",w:252,yt:212, cout:{bois:60,pierre:30,or:40}, desc:"Départ des caravanes vers les villages voisins (sprite provisoire). Au bord d'un chemin : voyages plus courts.", comptoir:true},
   entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
 };
 // Château : présent dès le début (niveau 1), occupe 2×2 tuiles, ni constructible ni déplaçable.
@@ -102,7 +107,7 @@ const BLD = {
 const CHATEAU=[{niv:1,spr:"chateau",loge:6,nom:"Château"}];
 let CASTLE=null;   // {i,j} : coin nord de l'emplacement 2×2 (déterministe selon la graine)
 const CH=()=>CHATEAU[Math.min(CHATEAU.length,(G&&G.chateau&&G.chateau.niv)||1)-1];
-const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","scierie","carriere","marche","entrepot"];
+const BORDER = ["comptoir","maison","champ_ble","ferme","moulin_eau","pecheur","scierie","carriere","marche","entrepot"];
 const ROAD_COST = {pierre:1,bois:1};
 const PRIX = {bois:2,ble:2,pierre:4,farine:6,poisson:3};  // or par unité (vente) ; achat ×1,5
 const img = {};
@@ -213,7 +218,7 @@ const toWorld=(i,j)=>({x:(i-j)*STEP_X, y:(i+j)*STEP_Y+63});   // centre du losan
 // ---------- État du jeu ----------
 let G; // {res, pop, t, speed, bld:[{i,j,t}]}
 function neuf(){
-  return {seed:SEED, res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1, bld:[], roads:null, chateau:{niv:1}, q:{done:{},claimed:{},routes:0}};
+  return {seed:SEED, res:{bois:60,ble:20,pierre:20,or:50,farine:0,poisson:10}, pop:6, t:0, speed:1, bld:[], roads:null, chateau:{niv:1}, q:{done:{},claimed:{},routes:0}, com:{rel:{},car:[],n:0}};
 }
 function nouvellePartie(){ const seed=Math.floor(Math.random()*99998)+1; buildMap(seed); appliquer(neuf()); }
 function appliquer(g){
@@ -226,6 +231,7 @@ function appliquer(g){
     for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
   }
   if(!g.chateau) g.chateau={niv:1};
+  if(!g.com) g.com={rel:{},car:[],n:0};
   if(!g.q) g.q={done:{},claimed:{},routes:0,tout:true};   // ancienne sauvegarde : tout reste débloqué
   // un bâtiment ou un chemin d'une ancienne sauvegarde sur le château : retiré (bâtiment remboursé)
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
@@ -401,6 +407,7 @@ function update(dt){
     if(d.prod) for(const k in d.prod) add(k,d.prod[k]*m*dt);
     if(d.moud){ const q=Math.min(1,R.ble/(d.moud.ble*dt||1)); if(q>0&&R.farine<cap){ add("ble",-d.moud.ble*dt*q); add("farine",d.moud.farine*dt*q*m); } }
   }
+  arriveesCaravanes();
   // habitants : impôts, nourriture, croissance
   const pop=Math.floor(G.pop);
   add("or",pop*.015*dt);
@@ -433,13 +440,14 @@ function majRes(){
   majCalendrier();
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
+  $("bcom").style.display=G.bld.some(b=>BLD[b.t].comptoir)?"":"none";
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
   document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":rotPref==="SE"?"Porte : sud-est":"Porte : sud-ouest"; }
     if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
 const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
 // Menu de construction par catégories (onglets) ; outils (pause, porte, déplacer, démolir) dans un petit panneau à droite.
-const CATS=[{n:"Village",l:["maison","route"]},{n:"Champs",l:["champ_ble","ferme"]},{n:"Ressources",l:["scierie","carriere","pecheur","moulin_eau"]},{n:"Commerce",l:["marche","entrepot"]}];
+const CATS=[{n:"Village",l:["maison","route"]},{n:"Champs",l:["champ_ble","ferme"]},{n:"Ressources",l:["scierie","carriere","pecheur","moulin_eau"]},{n:"Commerce",l:["marche","comptoir","entrepot"]}];
 let catAct=0;
 function addBtn(m,t,nom,src,tip){ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
   b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`;
@@ -496,10 +504,10 @@ function echange(k,q){
   else { const c=Math.ceil(PRIX[k]*1.5)*q; if(G.res.or<c||G.res[k]+q>capStock()) return; G.res.or-=c; G.res[k]+=q; }
   sauver(); refreshUI();
 }
-function refreshUI(){ majRes(); majSide(); majMarche(); if(typeof majQuetes==='function'&&G.q) majQuetes(); }
+function refreshUI(){ majRes(); majSide(); majMarche(); majCommerce(); if(typeof majQuetes==='function'&&G.q) majQuetes(); }
 $("bpause").onclick=()=>setSpeed(0); $("b1").onclick=()=>setSpeed(1); 
 function setSpeed(s){ G.speed=s; refreshUI(); sauver(); }
-$("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; if(e.style.display==="block") $("quetes").style.display="none"; majMarche(); };
+$("bmarche").onclick=()=>{ const e=$("market"); e.style.display=e.style.display==="block"?"none":"block"; if(e.style.display==="block"){ $("quetes").style.display="none"; $("comm").style.display="none"; } majMarche(); };
 let nouvT=0;
 $("bnew").onclick=()=>{
   if(!nouvT){ $("bnew").textContent="Sûr ? Re-clique"; nouvT=setTimeout(()=>{nouvT=0;$("bnew").textContent="Nouvelle partie";},3000); return; }
@@ -524,8 +532,12 @@ const QUETES=[
  {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:50},unl:["entrepot"]}},
  {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:80,bois:50}}},
  {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:100,pierre:50},cap:200}},
- {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:150},cap:300}},
- {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:300},cap:500}}
+ {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:150},cap:300,unl:["comptoir"]}},
+ {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:300},cap:500}},
+ {id:"comptoir",req:["village"],t:"Un comptoir pour les caravanes",d:"Bâtis un comptoir : de là partent les caravanes vers Gué-Clair, village de bateliers en aval.",cond:{b:"comptoir",n:1},rec:{res:{or:100,bois:50}}},
+ {id:"caravane",req:["comptoir"],t:"La première caravane",d:"Envoie une caravane à Gué-Clair (bouton Commerce) et attends son retour.",cond:{car:1},rec:{res:{or:120,pierre:30}}},
+ {id:"amitie",req:["caravane"],t:"Amis de Gué-Clair",d:"Atteins le niveau 2 de relation avec Gué-Clair (3 caravanes) : de nouveaux contrats s'ouvrent.",cond:{niv:2},rec:{res:{or:200},cap:200}},
+ {id:"negociant",req:["amitie"],t:"Grand négociant",d:"Mène 10 caravanes à bon port.",cond:{car:10},rec:{res:{or:400},cap:300}}
 ];
 const QID=Object.fromEntries(QUETES.map(q=>[q.id,q]));
 let qUnl=new Set(), qUnlKey="";
@@ -539,6 +551,8 @@ function qProg(q){ const c=q.cond;
   if(c.b) return [Math.min(compte(c.b),c.n),c.n];
   if(c.routes) return [Math.min(G.q.routes||0,c.routes),c.routes];
   if(c.pop) return [Math.floor(G.pop),c.pop];
+  if(c.car) return [Math.min(G.com.n||0,c.car),c.car];
+  if(c.niv) return [Math.min(nivRel(VILLAGES[0].id),c.niv),c.niv];
   return [Math.floor(G.res[c.res]),c.n]; }
 function compte(t){ let n=0; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b===t) n++; if(moving&&moving.t===t) n++; return n; }
 function qFait(q){ if(G.q.done[q.id]) return true; const [a,b]=qProg(q); return a>=b; }
@@ -555,7 +569,7 @@ function recHTML(r){ const p=[]; if(r.res) p.push(Object.entries(r.res).map(([k,
 function recupere(id){ const q=QID[id]; if(!q||!G.q.done[id]||G.q.claimed[id]) return;
   G.q.claimed[id]=1; const r=q.rec; if(r.cap) G.capBonus=(G.capBonus||0)+r.cap; if(r.res) payer(r.res,+1);
   toast("Récompense reçue : "+recHTML(r).replace(/<[^>]+>/g,"")); $("qnotif").classList.remove("on"); tickQuetes(); sauver(); refreshUI(); }
-function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; qHtml=""; if(on){ $("market").style.display="none"; $("qnotif").classList.remove("on"); } majQuetes(); }
+function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; qHtml=""; if(on){ $("market").style.display="none"; $("comm").style.display="none"; $("qnotif").classList.remove("on"); } majQuetes(); }
 $("bq").onclick=()=>ouvrirQuetes();
 let qHtml="";
 function majQuetes(){
@@ -570,6 +584,50 @@ function majQuetes(){
   if(h===qHtml) return;   // ne redessine que si le contenu change : sinon le bouton est détruit entre le clic enfoncé et relâché
   qHtml=h; const sc=e.firstChild?e.firstChild.scrollTop:0; e.innerHTML=`<div id="qin">${h}</div>`; e.firstChild.scrollTop=sc;
 }
+
+
+// ---------- Commerce : villages voisins et caravanes ----------
+// Un contrat = on donne des biens au départ, la caravane revient après un voyage avec la contrepartie.
+// Chaque caravane réussie augmente la relation (+1) : niveaux 1 à 4 aux seuils REL ; le niveau ajoute 10 % d'or par niveau et ouvre des contrats.
+// Un comptoir = une caravane à la fois. Un comptoir au bord d'un chemin réduit le voyage d'un tiers.
+const REL=[0,3,8,15], VOYAGE=45;
+const VILLAGES=[{id:"gueclair",nom:"Gué-Clair",desc:"Village de bateliers en aval : il manque de blé et de farine, et vend pierre et planches.",contrats:[
+  {id:"ble",nom:"Blé pour les bateliers",donne:{ble:30},recoit:{or:80},niv:1},
+  {id:"poisson",nom:"Poisson du ruisseau",donne:{poisson:25},recoit:{or:100},niv:1},
+  {id:"planches",nom:"Planches de bord",donne:{or:40},recoit:{bois:40},niv:1},
+  {id:"farine",nom:"Farine fine",donne:{farine:15},recoit:{or:130},niv:2},
+  {id:"pierre",nom:"Pierre de la vallée",donne:{or:60},recoit:{pierre:25},niv:2},
+  {id:"gros",nom:"Grande cargaison",donne:{ble:60,farine:20},recoit:{or:400},niv:3}]}];
+const nivRel=id=>{ const r=(G.com.rel[id]||0); let n=1; REL.forEach((s,k)=>{ if(r>=s) n=k+1; }); return n; };
+const nbComptoirs=()=>G.bld.filter(b=>BLD[b.t].comptoir).length;
+const dureeVoyage=()=>{ let r=false; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b==="comptoir"&&autourRoute(i,j)) r=true; return r?VOYAGE*2/3:VOYAGE; };
+function arriveesCaravanes(){
+  const rest=[]; let fin=false; for(const c of G.com.car){
+    if(G.t<c.fin){ rest.push(c); continue; }
+    const v=VILLAGES.find(x=>x.id===c.v); G.com.rel[c.v]=(G.com.rel[c.v]||0)+1; G.com.n=(G.com.n||0)+1;
+    const bonus=1+.1*(nivRel(c.v)-1), r={}; for(const k in c.recoit) r[k]=Math.round(c.recoit[k]*(k==="or"?bonus:1));
+    payer(r,+1); fin=true; toast("🐎 Caravane de "+v.nom+" : +"+Object.entries(r).map(([k,q])=>q+" "+RNAME[k]).join(", ")); }
+  G.com.car=rest; if(fin){ sauver(); tickQuetes(); }
+}
+function envoyer(vid,cid){
+  const v=VILLAGES.find(x=>x.id===vid), c=v&&v.contrats.find(x=>x.id===cid); if(!c||c.niv>nivRel(vid)) return;
+  if(G.com.car.length>=nbComptoirs()){ toast("Toutes les caravanes sont en route : bâtis un autre comptoir"); return; }
+  if(!peutPayer(c.donne)){ toast("Ressources insuffisantes pour ce contrat"); return; }
+  payer(c.donne); G.com.car.push({v:vid,c:cid,recoit:c.recoit,fin:G.t+dureeVoyage()}); sauver(); refreshUI();
+}
+const listeRes=o=>Object.entries(o).map(([k,q])=>`${q}${ic(k)}`).join(" ");
+function majCommerce(){
+  const e=$("comm"); if(e.style.display!=="block") return;
+  let h=`<button class="x" onclick="$('comm').style.display='none'">×</button><b>🐎 Commerce</b> <span class="m">· caravanes ${G.com.car.length}/${nbComptoirs()} · voyage ${Math.round(dureeVoyage())} s</span>`;
+  for(const v of VILLAGES){ const niv=nivRel(v.id), r=G.com.rel[v.id]||0, nx=REL[niv], pc=nx?Math.round(100*(r-REL[niv-1])/(nx-REL[niv-1])):100;
+    h+=`<div class="ct"><b>${v.nom}</b> — relation niveau ${niv}${nx?` (${r}/${nx})`:" (max)"}<div class="bar"><i style="width:${pc}%"></i></div><div class="m">${v.desc}</div></div>`;
+    for(const c of G.com.car.filter(x=>x.v===v.id)) h+=`<div class="ct">🐎 En route… retour dans ${Math.max(0,Math.ceil(c.fin-G.t))} s : ${listeRes(c.recoit)}</div>`;
+    for(const c of v.contrats){ const ver=c.niv>niv, ok=!ver&&peutPayer(c.donne)&&G.com.car.length<nbComptoirs();
+      h+=`<div class="ct" style="${ver?"opacity:.5":""}"><b>${c.nom}</b><br>${listeRes(c.donne)} → ${listeRes(c.recoit)}${c.recoit.or&&niv>1?` <span class="m">(+${(niv-1)*10} % d'or)</span>`:""}<br>${ver?`🔒 Relation niveau ${c.niv}`:`<button ${ok?"":"disabled"} onclick="envoyer('${v.id}','${c.id}')">Envoyer</button>`}</div>`; }
+  }
+  if(h===e._h) return; e._h=h; e.innerHTML=h;
+}
+$("bcom").onclick=()=>{ const e=$("comm"); e.style.display=e.style.display==="block"?"none":"block"; if(e.style.display==="block"){ $("quetes").style.display="none"; $("market").style.display="none"; } majCommerce(); };
 
 
 // ---------- Caméra ----------
@@ -718,12 +776,12 @@ function orienteEau(t,i,j){
 }
 // Raccord porte → chemin : la porte des bâtiments regarde vers le SE. Si un chemin se trouve dans cette direction (jusqu'à 4 tuiles, herbe libre entre les deux),
 // on pose de vraies tuiles de chemin sur les tuiles d'herbe intermédiaires (gratuit, sauvegardé avec les routes).
-const LIEN=new Set(["maison","ferme","marche","entrepot","scierie","carriere"]);
+const LIEN=new Set(["maison","ferme","marche","entrepot","comptoir","scierie","carriere"]);
 // Orientation : la porte regarde vers le SE (sprite normal) ou vers le SO (sprite miroir, c.flip). Elle est « aimantée » vers le chemin le plus proche (≤ 4 tuiles) ;
 // touche R / bouton Pivoter : forcer SE, SO ou revenir en automatique.
 // Côté de la porte du sprite normal (non miroir) : l'entrepôt a sa porte sur la face SO, les autres sur la face SE. Le miroir la change de côté.
 // Seules les faces SE et SO sont visibles depuis la caméra : la porte reste toujours sur l'une d'elles.
-const PORTE_NATIVE={entrepot:"SW"};
+const PORTE_NATIVE={entrepot:"SW",comptoir:"SW"};
 const porteNative=t=>PORTE_NATIVE[t]||"SE";
 const porteDe=(t,flip)=>flip?(porteNative(t)==="SE"?"SW":"SE"):porteNative(t);
 let rotPref=null;   // null = auto ; "SE" ou "SO" = face de la porte forcée pour la prochaine pose
