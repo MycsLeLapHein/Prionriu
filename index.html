@@ -434,7 +434,7 @@ function majRes(){
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":"Porte : inversée"; }
+  document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":rotPref==="SE"?"Porte : sud-est":"Porte : sud-ouest"; }
     if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
 const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
@@ -721,26 +721,38 @@ function orienteEau(t,i,j){
 const LIEN=new Set(["maison","ferme","marche","entrepot","scierie","carriere"]);
 // Orientation : la porte regarde vers le SE (sprite normal) ou vers le SO (sprite miroir, c.flip). Elle est « aimantée » vers le chemin le plus proche (≤ 4 tuiles) ;
 // touche R / bouton Pivoter : forcer SE, SO ou revenir en automatique.
-let rotPref=null;   // null = auto, false = porte SE, true = porte SO
-function distRoute(i,j,dx,dy){ for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return 99;
-    if(o.road||o.k==="pont") return k; if(o.b||o.nat||o.cst||isWater(o)||o.k==="falaise"||o.k==="champ") return 99; } return 99; }
 // Côté de la porte du sprite normal (non miroir) : l'entrepôt a sa porte sur la face SO, les autres sur la face SE. Le miroir la change de côté.
+// Seules les faces SE et SO sont visibles depuis la caméra : la porte reste toujours sur l'une d'elles.
 const PORTE_NATIVE={entrepot:"SW"};
 const porteNative=t=>PORTE_NATIVE[t]||"SE";
 const porteDe=(t,flip)=>flip?(porteNative(t)==="SE"?"SW":"SE"):porteNative(t);
-// la porte reste toujours sur une face visible (SE ou SO), jamais vers le nord ; sans chemin proche, on garde le sens d'origine
-function orientationAuto(t,i,j){ if(!LIEN.has(t)) return false; if(rotPref!==null) return rotPref;
-  const dSE=distRoute(i,j,1,0), dSW=distRoute(i,j,0,1); if(dSE>=99&&dSW>=99) return false;
-  const voulu=dSW<dSE?"SW":"SE"; return voulu!==porteNative(t); }
+let rotPref=null;   // null = auto ; "SE" ou "SO" = face de la porte forcée pour la prochaine pose
+const libreChemin=o=>o&&!o.b&&!o.nat&&!o.cst&&!o.road&&!isWater(o)&&o.k!=="falaise"&&o.k!=="champ";
+// Chemin le plus court (4 tuiles d'herbe libres au plus) de la tuile devant la porte jusqu'à un chemin existant ; contourne le bâtiment si la route est au nord.
+// Renvoie la liste des tuiles à daller ([] = la porte donne déjà sur un chemin), ou null.
+function cheminPorte(i,j,face){
+  const di=face==="SW"?0:1, dj=face==="SW"?1:0, si=i+di, sj=j+dj, d0=cell(si,sj); if(!d0) return null;
+  if(d0.road||d0.k==="pont") return [];
+  if(!libreChemin(d0)) return null;
+  const prev=new Map([[key(si,sj),null]]), file=[[si,sj,1]];
+  for(let h=0;h<file.length;h++){ const [ci,cj,n]=file[h];
+    for(const [ddi,ddj] of Object.values(DIRS)){ const o=cell(ci+ddi,cj+ddj); if(!o) continue;
+      if(o.road||o.k==="pont"){ const path=[]; let k=key(ci,cj); while(k){ path.push(k.split(",").map(Number)); k=prev.get(k); } return path; }
+      const kk=key(ci+ddi,cj+ddj); if(n<4&&!prev.has(kk)&&libreChemin(o)){ prev.set(kk,key(ci,cj)); file.push([ci+ddi,cj+ddj,n+1]); } } }
+  return null; }
+const longChemin=(i,j,f)=>{ const c=cheminPorte(i,j,f); return c?c.length:99; };
+function orientationAuto(t,i,j){ if(!LIEN.has(t)) return false; if(rotPref) return (rotPref==="SW")!==(porteNative(t)==="SW");
+  const lSE=longChemin(i,j,"SE"), lSW=longChemin(i,j,"SW"); if(lSE>=99&&lSW>=99) return false;
+  return (lSW<lSE?"SW":"SE")!==porteNative(t); }
 function pivoter(){
-  if(sel&&!tool){ const c=cell(sel.i,sel.j); if(c&&c.b&&LIEN.has(c.b)){ c.flip=!c.flip; raccorder(sel.i,sel.j); sauver(); toast("Bâtiment pivoté"); return; } }
-  rotPref=rotPref===null?false:rotPref===false?true:null;
-  toast("Orientation de la porte : "+(rotPref===null?"automatique (vers le chemin, face visible)":"sens inversé pour la prochaine pose")); refreshUI(); }
+  if(sel&&!tool){ const c=cell(sel.i,sel.j); if(c&&c.b&&LIEN.has(c.b)){ c.flip=!c.flip; raccorder(sel.i,sel.j); sauver(); toast("Bâtiment pivoté : porte au "+(porteDe(c.b,c.flip)==="SW"?"sud-ouest":"sud-est")); return; } }
+  rotPref=rotPref===null?"SE":rotPref==="SE"?"SW":null;
+  toast("Porte : "+(rotPref===null?"automatique (face visible la plus proche du chemin)":rotPref==="SE"?"sud-est (prochaine pose)":"sud-ouest (prochaine pose)")); refreshUI(); }
+// Raccord porte → chemin : de vraies tuiles de chemin (terre pleine, gratuites, sauvegardées avec les routes) relient la porte à la route.
 function raccorder(i,j){
-  const c0=cell(i,j), sw=c0&&porteDe(c0.b,c0.flip)==='SW', dx=sw?0:1, dy=sw?1:0;
-  for(let k=1;k<=4;k++){ const o=cell(i+dx*k,j+dy*k); if(!o) return;
-    if(o.road||o.k==="pont"){ for(let m=1;m<k;m++){ const q=cell(i+dx*m,j+dy*m); q.road=true; q.plein=true; refreshRoads(i+dx*m,j+dy*m); } return; }
-    if(o.b||o.nat||isWater(o)||o.k==="falaise"||o.k==="champ") return; }
+  const c0=cell(i,j); if(!c0||!c0.b) return;
+  const path=cheminPorte(i,j,porteDe(c0.b,c0.flip)); if(!path) return;
+  for(const [pi,pj] of path){ const q=cell(pi,pj); q.road=true; q.plein=true; refreshRoads(pi,pj); }
 }
 function raccorderTout(){ for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t=map[j][i].b; if(t&&LIEN.has(t)) raccorder(i,j); } }
 function dessinNat(name,p,X,Y,alpha){ // pointe basse du losange du sprite posée sur celle de la tuile
