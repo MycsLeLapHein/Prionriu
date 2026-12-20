@@ -23,6 +23,12 @@ Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé
 ### 1b. Améliorer les bâtiments (niveaux) 🔍
 Chaque bâtiment peut monter de niveau (ex. 1 à 3 ou 5) contre des ressources : production plus élevée à chaque niveau (ex. +50 % par niveau), nouveau sprite plus grand/soigné, capacité de stockage ou nombre de villageois en hausse. Coût croissant, niveau limité par le rang du royaume (village, bourg, royaume) pour garder la progression. Lien avec les quêtes (« Monter un moulin au niveau 3 »).
 
+### 1c. Exploration par brume 🔍
+On démarre avec le château seul ; le reste de la carte est caché. On dépense des ressources pour révéler la carte tuile par tuile, et on ne peut construire que sur les zones révélées : la carte s'agrandit progressivement. Deux variantes :
+- **A. Brume** : tuiles voilées par une brume (on devine le relief), qui se lève quand on paie. Coût croissant avec la distance au château, ressources de départ suffisantes pour les premières tuiles.
+- **B. Noir** : tout est noir ; on pose une tuile (ex. un chemin) à côté d'une zone déjà révélée, ce qui débloque la tuile et ses voisines.
+Idées liées : découverte de bois, rivières, sources en révélant ; événements/trésors cachés ; quêtes « explorer X tuiles » ; la brume peut aussi suivre la saison (plus épaisse l'hiver). Technique : tableau d'état par tuile (caché/brume/révélé), sauvegardé en local, dessin d'un voile par-dessus les tuiles cachées.
+
 ### 2. Heure et date en jeu 🛠️ (affichage + jour/nuit faits ; lanternes à venir) — calendrier réel choisi (2026-12-20)
 **Décision : option E, calendrier réel** (vraie date, vraies saisons ; production/construction restent en temps de jeu normal).
 Un calendrier du jeu (jour, mois, année) + cycle jour/nuit (lumière qui s'assombrit, lanternes aux fenêtres la nuit).
