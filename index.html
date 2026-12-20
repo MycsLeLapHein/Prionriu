@@ -536,8 +536,9 @@ function recHTML(r){ const p=[]; if(r.res) p.push(Object.entries(r.res).map(([k,
 function recupere(id){ const q=QID[id]; if(!q||!G.q.done[id]||G.q.claimed[id]) return;
   G.q.claimed[id]=1; const r=q.rec; if(r.cap) G.capBonus=(G.capBonus||0)+r.cap; if(r.res) payer(r.res,+1);
   toast("Récompense reçue : "+recHTML(r).replace(/<[^>]+>/g,"")); $("qnotif").classList.remove("on"); tickQuetes(); sauver(); refreshUI(); }
-function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; if(on){ $("market").style.display="none"; $("qnotif").classList.remove("on"); } majQuetes(); }
+function ouvrirQuetes(v){ const e=$("quetes"); const on=v===undefined?e.style.display!=="block":v; e.style.display=on?"block":"none"; qHtml=""; if(on){ $("market").style.display="none"; $("qnotif").classList.remove("on"); } majQuetes(); }
 $("bq").onclick=()=>ouvrirQuetes();
+let qHtml="";
 function majQuetes(){
   const vis=QUETES.filter(qVisible), prets=vis.filter(q=>G.q.done[q.id]).length, n=$("bqn");
   n.style.display=prets?"":"none"; n.textContent=prets;
@@ -551,7 +552,8 @@ function majQuetes(){
   for(const q of vis){ const [a,b]=qProg(q), ok=!!G.q.done[q.id];
     h+=`<div class="q ${ok?"ok":""}"><b>${q.t}</b><div>${q.d}</div><div class="pg">${ok?"Accomplie !":`Progression : ${Math.min(a,b)}/${b}`}</div><div class="rw">Récompense : ${recHTML(q.rec)}</div>${ok?`<button onclick="recupere('${q.id}')">Récupérer</button>`:""}</div>`; }
   if(!vis.length) h+=`<div class="q"><b>Toutes les quêtes actuelles sont accomplies.</b><div>De nouvelles quêtes arriveront avec le royaume.</div></div>`;
-  e.innerHTML=`<div id="qin">${h}</div>`;
+  if(h===qHtml) return;   // ne redessine que si le contenu change : sinon le bouton est détruit entre le clic enfoncé et relâché
+  qHtml=h; const sc=e.firstChild?e.firstChild.scrollTop:0; e.innerHTML=`<div id="qin">${h}</div>`; e.firstChild.scrollTop=sc;
 }
 $("obj").onclick=()=>ouvrirQuetes(true);
 
