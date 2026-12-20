@@ -81,7 +81,7 @@ Donner de la vie à la carte, en 2D (petits sprites animés qui se déplacent, p
 - **Partout** : vent dans les arbres, roue du moulin qui tourne, fumée, lumières la nuit.
 Technique : sprites animés (2-4 images) générés avec Gemini / Nano Banana, déplacement simple point à point, désactivable dans les options (mobile).
 
-### 9. Sons et musique 🔍
+### 9. Sons et musique 🛠️ (v1 faite : ambiance générée par code, bouton 🔊/touche M ; vrais enregistrements à venir si souhaité)
 Ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver. Musique médiévale douce.
 
 ---
@@ -130,3 +130,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — commerce v1 : village voisin Gué-Clair (données dans `VILLAGES`), comptoir (sprite provisoire = entrepôt, à illustrer), caravanes à contrats, relation par niveaux, chemin au comptoir = voyage −33 %, 4 nouvelles quêtes (comptoir, caravane, amitié, négociant). À étudier : d'autres villages, carte du royaume, sprite de village voisin.*
 
 *Journal : 2026-12-20 (nuit) — niveaux de bâtiments : bouton Améliorer (production ×1/×1,5/×2, maison +2 logements, entrepôt +150), niv. 2 dès 15 habitants, niv. 3 dès 30, pastille « II/III » sur la carte, 2 quêtes (Un bâtiment amélioré, Maître bâtisseur), sauvegardes anciennes compatibles. Fin des 404 des sprites de vie.*
+
+*Journal : 2026-12-20 (nuit) — sons et musique générés par code (Web Audio) : ruisseau, vent selon la saison, oiseaux de jour (printemps/été), grillons (été, nuit), luth doux en mode dorien, bruitages (pose, amélioration, quête). Bouton 🔊 et touche M, choix mémorisé.*
