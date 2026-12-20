@@ -444,7 +444,7 @@ function majRes(){
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bcom").style.display=G.bld.some(b=>BLD[b.t].comptoir)?"":"none";
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":rotPref==="SE"?"Porte : sud-est":"Porte : sud-ouest"; }
+  document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":rotPref==="SE"?"Porte : sud-est ✕":"Porte : sud-ouest ✕"; e.title=rotPref===null?"Porte automatique. Clique pour forcer SE puis SO (touche R).":"Porte forcée. Clique pour passer à la suite puis revenir en Auto ; Échap ou clic droit = Auto."; }
     if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
 const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
@@ -466,7 +466,7 @@ function construireMenu(){
   const tb=$("tabs"); tb.innerHTML="";
   CATS.forEach((c,k)=>{ const b=document.createElement("button"); b.textContent=c.n; b.onclick=()=>{ catAct=k; majItems(); }; tb.appendChild(b); });
   const t=$("tools"); t.querySelectorAll(".b").forEach(e=>e.remove());
-  addBtn(t,"pivoter","Porte : Auto","assets/ui/bouton_normal.png","Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
+  addBtn(t,"pivoter","Porte : Auto","assets/ui/bouton_normal.png","Orientation de la porte : automatique vers le chemin ; clique pour forcer SE, puis SO, puis retour auto (touche R ; Échap ou clic droit = auto). Un bâtiment sélectionné est pivoté.");
   addBtn(t,"deplacer","Déplacer","assets/ui/bouton_survol.png","Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
   addBtn(t,"demolir","Démolir","assets/ui/bouton_appui.png","Détruit un bâtiment ou un chemin (50 % rendus).");
   majItems();
@@ -697,14 +697,14 @@ function up(e){
   ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=0; if(!ptrs.size){ drag=null; cv.classList.remove('drag'); }
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
-cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('contextmenu',e=>{ e.preventDefault(); if(rotPref!==null){ rotPref=null; toast("Porte : automatique"); refreshUI(); } });
 cv.addEventListener('wheel',e=>{ e.preventDefault(); zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY); },{passive:false});
 const keys=new Set();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); keys.add(k);
   if(k==='+'||k==='=') zoomAt(1.2,W/2,H/2); if(k==='-') zoomAt(1/1.2,W/2,H/2);
   if(k==='r'){ pivoter(); refreshUI(); }
-  if(k==='escape'){ sel=null; choisir(null); refreshUI(); }
+  if(k==='escape'){ sel=null; rotPref=null; choisir(null); refreshUI(); }
   if(k===' '){ e.preventDefault(); setSpeed(G.speed===0?1:0); }
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
