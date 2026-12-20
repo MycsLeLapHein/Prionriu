@@ -87,6 +87,15 @@ Fête des semailles (printemps), fête des moissons (automne), marché de Noël/
 
 ---
 
+### 14. Château évolutif : sprites des niveaux supérieurs 🔍
+Le château existe en **niveau 1** dès le début (2×2 tuiles, `CHATEAU` dans `index.html`). Il faudra des sprites pour les niveaux 2, 3, etc. (même emprise 2×2, mêmes 4 saisons + nuit, base losange 504 px, bords transparents). Pour brancher un niveau : ajouter `{niv:2,spr:"chateau2",loge:…}` dans `CHATEAU` et déposer `chateau2.png` (assets/batiments + assets/saisons/*). Ébauche des prompts Nano Banana (à partir du château niveau 1 donné en référence, même style pixel-art, même point de vue isométrique) :
+- **Niveau 2 — Forteresse** : « Le même château, agrandi : remparts plus hauts, deux tours supplémentaires, grande salle avec toit d'ardoise, herses et bannières plus nombreuses, cour pavée avec puits. »
+- **Niveau 3 — Citadelle** : « Le même château devenu citadelle : double enceinte, donjon central plus haut avec drapeau royal, chemin de ronde en pierre, douves alimentées par le ruisseau, pont-levis. »
+- **Niveau 4 — Palais royal** : « Le même château transformé en palais de royaume : façades blanches, toits dorés et bleus, jardins en terrasses, fontaines, étendards de l'emblème du royaume. »
+Chaque niveau sera débloqué par une quête et augmentera le logement et un bonus du royaume. Statut : à étudier, **assets à faire plus tard**.
+
+---
+
 ## Technique
 
 ### 12. Horloge de jeu 🛠️ (basée sur la date réelle)
@@ -106,3 +115,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — bâtiments saisonniers (hiver/automne/printemps) et de nuit (fenêtres allumées) branchés ; château, chapelle, tour, puits, moulin à vent prêts pour plus tard.*
 
 *Journal : 2026-12-20 — saisons météorologiques (hiver = déc.–fév.), plafond de stock 500 (+300 par entrepôt, `G.capBonus` pour les quêtes), sentier de raccordement bâtiment → chemin, moulin/pêcheur retournés vers l'eau voisine.*
+
+*Journal : 2026-12-20 — château niveau 1 dès le départ (2×2, évolutif), 13 quêtes en chaîne avec récompenses et déblocage des bâtiments, journal de quêtes.*

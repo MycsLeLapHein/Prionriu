@@ -39,7 +39,8 @@
 - [x] Saisons, date et heure réelles + jour/nuit : fait (v1, teintes en code ; sprites saisonniers à venir)
 - [ ] Génération procédurale de carte (rivières, forêts, champs)
 - [ ] Plusieurs types de bâtiments et d'unités/habitants
-- [ ] Événements, quêtes, objectifs
+- [x] Quêtes de départ (13 quêtes en chaîne, récompenses, déblocage des bâtiments) et château niveau 1 présent dès le début
+- [ ] Événements, autres quêtes (saisonnières, eau, royaume)
 - [ ] Progression village → royaume
 
 ## 6. Finition
