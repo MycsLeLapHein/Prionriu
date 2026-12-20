@@ -19,7 +19,14 @@
   button:hover{background:#5a4118} button.on{background:#B8860B;color:#14110A} button:disabled{opacity:.45;cursor:default}
   #side{position:fixed;left:8px;top:64px;width:230px;padding:8px 10px;font-size:13px;line-height:1.45;display:none}
   #side h3{margin:0 0 4px;font-size:16px} #side .m{color:#CBB378}
-  #build{position:fixed;left:8px;right:8px;bottom:8px;display:flex;gap:6px;padding:6px;overflow-x:auto;justify-content:safe center}
+  #build{position:fixed;left:8px;right:150px;bottom:8px;padding:5px 6px 6px}
+  #tabs{display:flex;gap:4px;margin-bottom:5px;overflow-x:auto}
+  #tabs button{padding:2px 12px;font-size:13px;border-radius:5px 5px 0 0}
+  #items{display:flex;gap:6px;overflow-x:auto;justify-content:safe center;padding-bottom:2px}
+  #tools{position:fixed;right:8px;bottom:8px;width:128px;padding:6px;display:flex;flex-direction:column;gap:4px}
+  #tools .tr{display:flex;gap:4px} #tools .tr button{flex:1;padding:3px 4px;font-size:12px;white-space:nowrap}
+  #tools .b{width:auto;display:flex;align-items:center;gap:6px;text-align:left;font-size:12px;padding:3px 6px}
+  #tools .b img{height:22px;margin:0;width:22px;object-fit:contain} #tools .b .c{display:none}
   .b{flex:0 0 auto;width:92px;text-align:center;font-size:11px;padding:3px 2px;line-height:1.25}
   .b img{height:44px;display:block;margin:0 auto 2px;image-rendering:pixelated}
   .b .c{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;color:#F2E2A8}
@@ -35,11 +42,10 @@
   #quetes .rw{color:#4b3410;font-size:12px} #quetes .rw img{height:13px;vertical-align:middle} #quetes .pg{color:#6a4a18;font-style:italic}
   #quetes button{color:#14110A;background:#F2C230;border-color:#8a5a1a;margin-top:4px;font-weight:bold}
   #bq{position:relative} #bq i{position:absolute;right:-6px;top:-8px;background:#d33;color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 5px}
-  #obj{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);padding:4px 12px;font-size:13px;cursor:pointer;max-width:80vw;text-align:center;display:none}
   #qnotif{position:fixed;left:50%;top:104px;transform:translate(-50%,-20px);background:#3a2a10;border:2px solid #F2C230;border-radius:8px;padding:8px 18px;font-size:15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;box-shadow:0 4px 14px #000b;text-align:center}
   #qnotif.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
   .b.lock{opacity:.5} .b.lock img{filter:grayscale(1)}
-  @media(max-width:700px){#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:130px}#side{top:auto;bottom:112px;left:8px;width:200px}.b{width:80px}}
+  @media(max-width:700px){#build{right:8px;bottom:56px}#tools{right:8px;bottom:8px;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;left:8px}#tools .tr{flex:0 0 auto}#tools .b{flex:1 1 auto;padding:2px 6px}#tools .b img{height:18px;width:18px}#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:200px}#side{top:auto;bottom:190px;left:8px;width:200px}.b{width:80px}}
 </style>
 </head>
 <body>
@@ -47,15 +53,15 @@
 <div id="top">
   <div id="res" class="pan"></div>
   <div id="ctl" class="pan"><span id="rang"></span> · <span id="jour" title=""></span>
-    <button id="bpause" title="Pause (Espace)">⏸</button><button id="b1" title="Vitesse 1">▶</button>
+    
     <button id="bq" title="Quêtes">📜 Quêtes<i id="bqn" style="display:none"></i></button><button id="bmarche" style="display:none">Marché</button><button id="bnew" title="Recommencer">Nouvelle partie</button></div>
 </div>
 <div id="side" class="pan"></div>
 <div id="market" class="pan"></div>
 <div id="quetes"></div>
-<div id="obj" class="pan"></div>
 <div id="qnotif"></div>
-<div id="build" class="pan"></div>
+<div id="build" class="pan"><div id="tabs"></div><div id="items"></div></div>
+<div id="tools" class="pan"><div class="tr"><button id="bpause" title="Pause (Espace)">⏸ Pause</button><button id="b1" title="Reprendre">▶</button></div></div>
 <div id="toast"></div>
 <div id="load">Chargement…</div>
 <script>
@@ -86,11 +92,9 @@ const BLD = {
   ferme:     {besoin:{k:"champ_ble",r:3,msg:"Une ferme exige un champ de blé à moins de 3 tuiles : pose d'abord un champ"},nom:"Ferme",        spr:"ferme",w:252,yt:159, cout:{bois:30,or:10},     desc:"Produit du blé.", prod:{ble:.30}},
   moulin_eau:{nom:"Moulin à eau", spr:"moulin_eau",w:280,yt:330, cout:{bois:40,pierre:20}, desc:"Au bord de l'eau : 0,4 blé → 0,2 farine /s.", eau:true, moud:{ble:.4,farine:.2}},
   pecheur:   {nom:"Pêcheur",      spr:"pecheur",w:280,yt:278, cout:{bois:20},           desc:"Au bord de l'eau : pêche du poisson.", eau:true, prod:{poisson:.22}},
-  scierie:   {besoin:{k:"arbre",r:4,msg:"Une scierie exige des arbres à moins de 4 tuiles (arbres naturels ou champ d'arbres)"},nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
-  carriere:  {besoin:{k:"rocher",r:4,msg:"Une carrière exige des rochers à moins de 4 tuiles (rochers naturels ou champ de cailloux)"},nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
+  scierie:   {besoin:{k:"arbre",r:4,msg:"Une scierie exige des arbres à moins de 4 tuiles (arbres naturels)"},nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
+  carriere:  {besoin:{k:"rocher",r:4,msg:"Une carrière exige des rochers à moins de 4 tuiles (rochers naturels)"},nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
   marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
-  bosquet:   {nom:"Champ d'arbres",nspr:"jeunes_arbres", cout:{bois:10},     desc:"Arbres plantés : alimentent une scierie proche."},
-  cailloux:  {nom:"Champ de cailloux",nspr:"cailloux", cout:{bois:10,or:5}, desc:"Pierriers : alimentent une carrière proche."},
   entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
 };
 // Château : présent dès le début (niveau 1), occupe 2×2 tuiles, ni constructible ni déplaçable.
@@ -98,7 +102,7 @@ const BLD = {
 const CHATEAU=[{niv:1,spr:"chateau",loge:6,nom:"Château"}];
 let CASTLE=null;   // {i,j} : coin nord de l'emplacement 2×2 (déterministe selon la graine)
 const CH=()=>CHATEAU[Math.min(CHATEAU.length,(G&&G.chateau&&G.chateau.niv)||1)-1];
-const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","bosquet","scierie","cailloux","carriere","marche","entrepot"];
+const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","scierie","carriere","marche","entrepot"];
 const ROAD_COST = {pierre:1,bois:1};
 const PRIX = {bois:2,ble:2,pierre:4,farine:6,poisson:3};  // or par unité (vente) ; achat ×1,5
 const img = {};
@@ -225,6 +229,7 @@ function appliquer(g){
   if(!g.q) g.q={done:{},claimed:{},routes:0,tout:true};   // ancienne sauvegarde : tout reste débloqué
   // un bâtiment ou un chemin d'une ancienne sauvegarde sur le château : retiré (bâtiment remboursé)
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
+  const ANC={bosquet:"arbre",cailloux:"rocher"}; g.bld.forEach(b=>{ if(ANC[b.t]&&inMap(b.i,b.j)) (g.nat=g.nat||[]).push([b.i,b.j,ANC[b.t]]); }); g.bld=g.bld.filter(b=>!ANC[b.t]);
   g.bld=g.bld.filter(b=>{ if(inMap(b.i,b.j)&&map[b.j][b.i].cst){ if(BLD[b.t]) for(const k in BLD[b.t].cout) g.res[k]=(g.res[k]||0)+BLD[b.t].cout[k]; return false; } return true; });
   g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; } });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
@@ -338,7 +343,7 @@ function peutPayer(c){ return Object.entries(c).every(([k,v])=>G.res[k]>=v); }
 function payer(c,sign=-1){ for(const k in c) G.res[k]=Math.max(0,Math.min(capStock(),G.res[k]+sign*c[k])); }
 function proche(i,j,r,k){ let n=0;
   for(let dj=-r;dj<=r;dj++) for(let di=-r;di<=r;di++){ const c=cell(i+di,j+dj); if(!c) continue;
-    if(k==="champ_ble"?c.b==="champ_ble":k==="arbre"?(c.nat==="arbre"||c.b==="bosquet"):(c.nat==="rocher"||c.nat==="minerai"||c.b==="cailloux")) n++; }
+    if(k==="champ_ble"?c.b==="champ_ble":k==="arbre"?c.nat==="arbre":(c.nat==="rocher"||c.nat==="minerai")) n++; }
   return n; }
 const actif=(t,i,j)=>{ const b=BLD[t].besoin; return !b||proche(i,j,b.r,b.k)>0; };
 function raisonRefus(type,i,j){
@@ -429,25 +434,37 @@ function majRes(){
   ["bpause","b1"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":"b1").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":"Porte : inversée"; }
+  document.querySelectorAll("#build .b,#tools .b").forEach(e=>{ const t=e.dataset.t; if(t==="pivoter"){ e.classList.toggle("on",rotPref!==null); e.firstChild.nextSibling.textContent=rotPref===null?"Porte : Auto":"Porte : inversée"; }
     if(t!=="demolir"&&t!=="deplacer"&&t!=="pivoter"){ const ok=tipOk(t); e.classList.toggle("lock",!ok); e.querySelector(".c").innerHTML=ok?coutHTML(coutDe(t)):"🔒 Quête"; } });
 }
 const tipOk=t=>t==='route'||t==='demolir'||t==='deplacer'||t==='pivoter'||debloque(t);
+// Menu de construction par catégories (onglets) ; outils (pause, porte, déplacer, démolir) dans un petit panneau à droite.
+const CATS=[{n:"Village",l:["maison","route"]},{n:"Champs",l:["champ_ble","ferme"]},{n:"Ressources",l:["scierie","carriere","pecheur","moulin_eau"]},{n:"Commerce",l:["marche","entrepot"]}];
+let catAct=0;
+function addBtn(m,t,nom,src,tip){ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
+  b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`;
+  b.onclick=()=>{ if(t==="pivoter"){ pivoter(); refreshUI(); return; } if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); }
+function majItems(){
+  const m=$("items"); m.innerHTML="";
+  CATS[catAct].l.forEach(t=>{ if(t==="route") addBtn(m,"route","Chemin","assets/terrain/chemin_a.png","Route : +25 % de production aux bâtiments voisins.");
+    else addBtn(m,t,BLD[t].nom,`assets/batiments/${BLD[t].spr}.png`,BLD[t].desc); });
+  document.querySelectorAll("#tabs button").forEach((e,k)=>e.classList.toggle("on",k===catAct));
+  document.querySelectorAll("#build .b").forEach(e=>e.classList.toggle("on",e.dataset.t===tool));
+  majRes();
+}
 function construireMenu(){
-  const m=$("build"); m.innerHTML="";
-  const add=(t,nom,src,cout,tip)=>{ const b=document.createElement("button"); b.className="b"; b.dataset.t=t; b.title=tip||"";
-    b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>{ if(t==="pivoter"){ pivoter(); refreshUI(); return; } if(!tipOk(t)){ toast("Verrouillé : accomplis les quêtes pour débloquer ce bâtiment"); return; } choisir(tool===t?null:t); }; m.appendChild(b); };
-  BORDER.forEach(t=>add(t,BLD[t].nom,BLD[t].nspr?`assets/nature/${BLD[t].nspr}.png`:`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
-  add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
-  add("pivoter","Porte : Auto","assets/ui/bouton_normal.png",{},"Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
-  add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
-  add("demolir","Démolir","assets/ui/bouton_appui.png",{},"Détruit un bâtiment ou un chemin (50 % rendus).");
-  const x=m.lastChild; x.querySelector("img").style.opacity=.7;
+  const tb=$("tabs"); tb.innerHTML="";
+  CATS.forEach((c,k)=>{ const b=document.createElement("button"); b.textContent=c.n; b.onclick=()=>{ catAct=k; majItems(); }; tb.appendChild(b); });
+  const t=$("tools"); t.querySelectorAll(".b").forEach(e=>e.remove());
+  addBtn(t,"pivoter","Porte : Auto","assets/ui/bouton_normal.png","Orientation de la porte : automatique vers le chemin ; clique pour forcer SE / SO / auto (touche R). Un bâtiment sélectionné est pivoté.");
+  addBtn(t,"deplacer","Déplacer","assets/ui/bouton_survol.png","Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
+  addBtn(t,"demolir","Démolir","assets/ui/bouton_appui.png","Détruit un bâtiment ou un chemin (50 % rendus).");
+  majItems();
 }
 function annulerDeplacement(){ if(moving){ const m=map[moving.j][moving.i]; m.b=moving.t; m.flip=!!moving.f; moving=null; } }
 function choisir(t){
   annulerDeplacement(); tool=t; cv.classList.toggle("build",!!t);
-  document.querySelectorAll("#build .b").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
+  document.querySelectorAll("#build .b,#tools .b").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
   if(t) { sel=null; majSide(); toast(t==="demolir"?"Clique un bâtiment ou un chemin à démolir (Échap : annuler)":t==="deplacer"?"Clique le bâtiment à déplacer (Échap : annuler)":"Clique une tuile libre pour construire (Échap : annuler)"); }
 }
 function majSide(){
@@ -499,8 +516,8 @@ const QUETES=[
  {id:"toit",t:"Un toit pour le village",d:"Le château abrite 6 habitants. Bâtis une maison pour en accueillir d'autres.",cond:{b:"maison",n:1},rec:{res:{bois:30,pierre:10}}},
  {id:"sillons",req:["toit"],t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger.",cond:{b:"champ_ble",n:1},rec:{res:{bois:25},unl:["scierie"]}},
  {id:"chemin",req:["toit"],t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:15,pierre:15}}},
- {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:40,pierre:20},unl:["bosquet","carriere"]}},
- {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:30,pierre:20},unl:["cailloux","ferme"]}},
+ {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:40,pierre:20},unl:["carriere"]}},
+ {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:30,pierre:20},unl:["ferme"]}},
  {id:"ferme",req:["carriere"],t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:40,bois:40},unl:["pecheur"]}},
  {id:"peche",req:["ferme"],t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:40},unl:["moulin_eau"]}},
  {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:60,pierre:30},unl:["marche"]}},
@@ -544,10 +561,6 @@ let qHtml="";
 function majQuetes(){
   const vis=QUETES.filter(qVisible), prets=vis.filter(q=>G.q.done[q.id]).length, n=$("bqn");
   n.style.display=prets?"":"none"; n.textContent=prets;
-  const o=$("obj"), nx=vis.find(q=>!G.q.done[q.id]);
-  if(prets){ const q=vis.find(q=>G.q.done[q.id]); o.innerHTML=`📜 Quête accomplie : <b>${q.t}</b> — clique pour récupérer`; o.style.display="block"; }
-  else if(nx){ const [a,b]=qProg(nx); o.innerHTML=`📜 Objectif : <b>${nx.t}</b> (${a}/${b})`; o.style.display="block"; }
-  else o.style.display="none";
   const e=$("quetes"); if(e.style.display!=="block") return;
   const fait=Object.keys(G.q.claimed).length;
   let h=`<button class="x" onclick="ouvrirQuetes(false)">×</button><h3>📜 Journal du royaume</h3><div class="pg">${fait}/${QUETES.length} quêtes accomplies</div>`;
@@ -557,7 +570,6 @@ function majQuetes(){
   if(h===qHtml) return;   // ne redessine que si le contenu change : sinon le bouton est détruit entre le clic enfoncé et relâché
   qHtml=h; const sc=e.firstChild?e.firstChild.scrollTop:0; e.innerHTML=`<div id="qin">${h}</div>`; e.firstChild.scrollTop=sc;
 }
-$("obj").onclick=()=>ouvrirQuetes(true);
 
 
 // ---------- Caméra ----------
