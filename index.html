@@ -164,7 +164,6 @@ function buildMap(seed){
       for(let j=cj-rad;j<=cj+rad;j++) for(let i=ci-rad;i<=ci+rad;i++){ const c=cell(i,j); if(!c||c.nat||c.b||c.road||!libre(i,j)||dMoulin(i,j)<2.5) continue;
         const d=Math.hypot(i-ci,j-cj); if(rnd()<.8*(1-d/(rad+1))) c.nat=kinds(); } } };
   amas(ri(3,4),2,4,()=>"arbre"); amas(ri(2,3),1,3,()=>rnd()<.12?"minerai":"rocher");
-  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(libre(i,j)&&!c.nat&&dMoulin(i,j)>2&&rnd()<.03) c.nat=["buisson","souches","tronc"][ri(0,2)]; }
   for(let j=0;j<N;j++) for(let i=0;i<N;i++) roadGround(i,j);
 }
 function roadGround(i,j){ // recalcule le dessin d'un chemin selon ses voisins
@@ -195,7 +194,7 @@ function appliquer(g){
   }
   g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]) map[b.j][b.i].b=b.t; });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
-  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.road)) c.nat=null; }
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
 }
 function sauver(){
   try{
