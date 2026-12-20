@@ -14,7 +14,7 @@
 
 ## 2. Direction artistique
 - [x] Palette et style (d'après le GIF et l'emblème) — voir ART.md
-- [ ] Retravailler l'emblème du royaume (logo + écran titre)
+- [x] Retravailler l'emblème du royaume (logo) — assets/ui/embleme.png ; écran titre à faire
 - [x] Liste des assets nécessaires (tuiles, bâtiments, ressources, UI) — ART.md
 - [x] Rédiger les prompts Gemini / Nano Banana, avec cohérence de style — ART.md
 - [ ] Générer et trier les premiers assets
