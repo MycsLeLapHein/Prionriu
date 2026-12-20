@@ -277,7 +277,7 @@ const SDIR=["printemps","ete","automne","hiver"], simg={};
 const nuitJeu=()=>{ const h=heure(); return h<6.5||h>=20.5; };
 const dossier=()=>nuitJeu()&&saison()!==3?"nuit":SDIR[saison()];   // la nuit : sprites éclairés (sauf en hiver, déjà avec fenêtres allumées)
 function charge(d){ if(!SPR[d]||simg[d]) return; simg[d]={};
-  for(const n in SPR[d]){ const im=new Image(); im.onload=()=>{ simg[d][n]=im; }; im.src=`assets/saisons/${d}/${n}.png?v=3`; } }
+  for(const n in SPR[d]){ const im=new Image(); im.onload=()=>{ simg[d][n]=im; }; im.src=`assets/saisons/${d}/${n}.png?v=4`; } }
 function ensureSeason(){ charge(SDIR[saison()]); if(nuitJeu()) charge("nuit"); }
 function dossierDe(n){ const d=dossier(); if(simg[d]&&simg[d][n]) return d; const e=SDIR[saison()]; return simg[e]&&simg[e][n]?e:null; }
 function sp(n){ const d=dossierDe(n); return d?SPR[d][n]:null; }   // métadonnées si le sprite saisonnier est chargé
@@ -717,7 +717,7 @@ Object.keys(NAT).forEach(n=>imgs.push([n,`assets/nature/${n}.png`]));
 CHATEAU.forEach(c=>imgs.push([c.spr,`assets/batiments/${c.spr}.png`]));
 BORDER.forEach(t=>{ const s=BLD[t].spr; if(s&&!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
-  const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=3";
+  const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=4";
 }))).then(()=>{
   const sv=charger(); if(sv){ buildMap(sv.seed); appliquer(sv); } else nouvellePartie();
   resize(); construireMenu(); centrer(); cam.z=Math.min(.8,Math.max(.35,W/2600));
