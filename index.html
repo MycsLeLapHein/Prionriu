@@ -158,6 +158,7 @@ function sauver(){
     const roads=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].road) roads.push([i,j]);
     G.roads=roads;
     G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b});
+    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t});
     localStorage.setItem(SAVE_KEY,JSON.stringify(G));
   }catch(e){}
 }
@@ -197,6 +198,15 @@ function construire(type,i,j){
   if(type==="route"){ c.road=true; refreshRoads(i,j); } else c.b=type;
   sauver(); refreshUI(); return true;
 }
+function deplacer(i,j){
+  const c=cell(i,j); if(!c) return;
+  if(!moving){
+    if(!c.b){ toast("Clique d'abord un bâtiment"); return; }
+    moving={t:c.b,i,j}; c.b=null; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
+  }
+  const r=raisonRefus(moving.t,i,j); if(r){ toast(r); return; }
+  c.b=moving.t; moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
+}
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
   if(c.b){ const d=BLD[c.b]; const rem={}; for(const k in d.cout) rem[k]=Math.floor(d.cout[k]/2); payer(rem,+1); c.b=null; toast("Démoli (50 % rendus)"); }
@@ -229,7 +239,7 @@ function update(dt){
 
 // ---------- Interface ----------
 const $=id=>document.getElementById(id);
-let tool=null;          // null | "demolir" | "route" | type de bâtiment
+let tool=null, moving=null;          // null | "demolir" | "route" | type de bâtiment
 let toastT=0;
 function toast(m){ const e=$("toast"); e.textContent=m; e.style.opacity=1; clearTimeout(toastT); toastT=setTimeout(()=>e.style.opacity=0,1800); }
 const ic=(k,h)=>`<img src="assets/icones/${k}.png" ${h?`style="height:${h}px"`:""} alt="${RNAME[k]||k}">`;
@@ -246,7 +256,7 @@ function majRes(){
   ["bpause","b1","b2","b4"].forEach(id=>$(id).classList.remove("on"));
   $(G.speed===0?"bpause":G.speed===1?"b1":G.speed===2?"b2":"b4").classList.add("on");
   $("bmarche").style.display=G.bld.some(b=>BLD[b.t].marche)?"":"none";
-  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir") e.querySelector(".c").innerHTML=coutHTML(coutDe(t)); });
+  document.querySelectorAll("#build .b").forEach(e=>{ const t=e.dataset.t; if(t!=="demolir"&&t!=="deplacer") e.querySelector(".c").innerHTML=coutHTML(coutDe(t)); });
 }
 function construireMenu(){
   const m=$("build"); m.innerHTML="";
@@ -254,13 +264,15 @@ function construireMenu(){
     b.innerHTML=`<img src="${src}" alt=""><div>${nom}</div><div class="c"></div>`; b.onclick=()=>choisir(tool===t?null:t); m.appendChild(b); };
   BORDER.forEach(t=>add(t,BLD[t].nom,`assets/batiments/${BLD[t].spr}.png`,BLD[t].cout,BLD[t].desc));
   add("route","Chemin","assets/terrain/chemin_a.png",ROAD_COST,"Route : +25 % de production aux bâtiments voisins.");
+  add("deplacer","Déplacer","assets/ui/bouton_survol.png",{},"Déplace un bâtiment (gratuit) : clique-le, puis clique sa nouvelle tuile.");
   add("demolir","Démolir","assets/ui/bouton_appui.png",{},"Détruit un bâtiment ou un chemin (50 % rendus).");
   const x=m.lastChild; x.querySelector("img").style.opacity=.7;
 }
+function annulerDeplacement(){ if(moving){ map[moving.j][moving.i].b=moving.t; moving=null; } }
 function choisir(t){
-  tool=t; cv.classList.toggle("build",!!t);
+  annulerDeplacement(); tool=t; cv.classList.toggle("build",!!t);
   document.querySelectorAll("#build .b").forEach(e=>e.classList.toggle("on",e.dataset.t===t));
-  if(t) { sel=null; majSide(); toast(t==="demolir"?"Clique un bâtiment ou un chemin à démolir (Échap : annuler)":"Clique une tuile libre pour construire (Échap : annuler)"); }
+  if(t) { sel=null; majSide(); toast(t==="demolir"?"Clique un bâtiment ou un chemin à démolir (Échap : annuler)":t==="deplacer"?"Clique le bâtiment à déplacer (Échap : annuler)":"Clique une tuile libre pour construire (Échap : annuler)"); }
 }
 function majSide(){
   const e=$("side");
@@ -354,6 +366,7 @@ function up(e){
     if(drag.btn===2){ choisir(null); }
     else if(hover){
       if(tool==="demolir") demolir(hover.i,hover.j);
+      else if(tool==="deplacer") deplacer(hover.i,hover.j);
       else if(tool) construire(tool,hover.i,hover.j);
       else sel=hover;
       refreshUI();
@@ -402,7 +415,8 @@ function draw(){
   // Les tuiles sont posées sur des pixels entiers et chevauchent d'1 px leurs voisines (pas de fente visible)
   const X=wx=>Math.round(wx*z)+ox, Y=wy=>Math.round(wy*z)+oy;
   const x0=cam.x-W/2/cam.z-TW, x1=cam.x+W/2/cam.z+TW, y0=cam.y-H/2/cam.z-400, y1=cam.y+H/2/cam.z+200;
-  const ghost = tool&&tool!=="demolir"&&hover ? hover : null;
+  const gt = moving?moving.t:(tool&&tool!=="demolir"&&tool!=="deplacer"?tool:null);
+  const ghost = gt&&hover ? hover : null;
   for(let s=0;s<=2*(N-1);s++){
     for(let i=Math.max(0,s-N+1);i<=Math.min(N-1,s);i++){
       const j=s-i, p=toWorld(i,j);
@@ -414,15 +428,15 @@ function draw(){
         const bx=X(p.x-w/2), bt=Y(p.y+d.dy-h); ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y+d.dy)-bt); }
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
-      if(ghost&&ghost.i===i&&ghost.j===j) drawGhost(p,i,j,X,Y);
+      if(ghost&&ghost.i===i&&ghost.j===j) drawGhost(p,i,j,X,Y,gt);
     }
   }
 }
-function drawGhost(p,i,j,X,Y){
-  const refus=raisonRefus(tool,i,j), ok=!refus&&peutPayer(coutDe(tool));
+function drawGhost(p,i,j,X,Y,gt){
+  const refus=raisonRefus(gt,i,j), ok=!refus&&(moving||peutPayer(coutDe(gt)));
   ctx.beginPath(); ctx.moveTo(X(p.x),Y(p.y-63)); ctx.lineTo(X(p.x+126),Y(p.y)); ctx.lineTo(X(p.x),Y(p.y+63)); ctx.lineTo(X(p.x-126),Y(p.y)); ctx.closePath();
   ctx.fillStyle=ok?"rgba(120,255,120,.35)":"rgba(255,80,60,.4)"; ctx.fill();
-  if(tool!=="route"){ const d=BLD[tool], o=img[d.spr], w=d.w, h=o.height*w/o.width;
+  if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, h=o.height*w/o.width;
     ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(p.y+d.dy-h),X(p.x+w/2)-X(p.x-w/2),Y(p.y+d.dy)-Y(p.y+d.dy-h)); ctx.globalAlpha=1; }
 }
 function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient un résidu)
