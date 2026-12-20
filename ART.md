@@ -88,3 +88,13 @@ Bâtiments concernés : maison, ferme, moulin à eau, pêcheur, scierie, carriè
 27. **Bâtiments de printemps** : « Same buildings, same silhouettes, in SPRING: moss-green roof edges, flower boxes at the windows, climbing roses and blossoms on the walls, small flowers and fresh grass at the base, vegetable plot sprouting at the farm, clear fast water at the mill. »
 
 Été : sprites actuels. Intégration : `assets/batiments/<nom>_hiver.png`, `_nuit.png`, `_automne.png`, `_printemps.png`.
+
+## Prompts tuiles de chemin sans herbe (raccord porte → route)
+Pour relier la porte d'un bâtiment à la route avec de vraies tuiles (au lieu du tracé en code). Joindre `assets/terrain/planche_source.jpg` en référence. Même préfixe de style, fond #00FF00, **même taille de tuile et même épaisseur de tranche que la planche de référence (losange 252 px de large)**, même palette de terre (#CBB378 #A8895A #685A38), mêmes lignes d'herbe aux bords que les tuiles de chemin existantes **uniquement sur les côtés non reliés** ; la surface du chemin est de la terre battue pleine, sans herbe au milieu.
+
+28. **Chemin plein, version été** (1 planche 4×2) : « Same ground tile sheet, same grid and diamond tile size as the reference. Eight tiles of PURE packed dirt path with no grass on the path surface: 1) straight path running NW to SE edge to edge, full width of the tile; 2) straight path running NE to SW; 3) dead end: path enters from the NW edge and ends with a rounded end in the middle of the tile; 4) dead end entering from the NE edge; 5) corner joining the NW and SW edges; 6) corner joining the NW and NE edges; 7) short door connector: a narrow dirt strip (one third of the tile wide) from the NW edge to the center where a doorstep stone sits, grass on both sides; 8) same connector from the NE edge. Dirt has subtle cart tracks and pebbles, grass tufts only on the tile borders. »
+29. **Mêmes huit tuiles, hiver** : « Same eight tiles, same layout and silhouettes, in WINTER: packed snow with brown mud tracks, snowy grass tufts on the borders, ice patches. »
+30. **Mêmes huit tuiles, printemps** : « Same eight tiles in SPRING: darker damp dirt, bright green grass tufts and small flowers on the borders, a few puddles. »
+31. **Mêmes huit tuiles, automne** : « Same eight tiles in AUTUMN: dirt covered with fallen orange and red leaves, ochre grass tufts on the borders. »
+
+Intégration : `assets/terrain/` et `assets/saisons/<saison>/` (noms `chemin_plein_a`, `chemin_plein_b`, `chemin_bout_a`, `chemin_bout_b`, `chemin_angle_a`, `chemin_angle_b`, `chemin_porte_a`, `chemin_porte_b`).
