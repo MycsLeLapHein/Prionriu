@@ -42,6 +42,7 @@
 - [x] Quêtes de départ (13 quêtes en chaîne, récompenses, déblocage des bâtiments) et château niveau 1 présent dès le début
 - [ ] Événements, autres quêtes (saisonnières, eau, royaume)
 - [x] 2e village (Gué-Clair) et commerce : comptoir, caravanes, contrats, relation niveaux 1-4, 4 quêtes (v1, sprite du comptoir provisoire = entrepôt)
+- [x] Niveaux de bâtiments (1-3) avec quêtes d'amélioration
 - [ ] Progression village → royaume
 
 ## 6. Finition

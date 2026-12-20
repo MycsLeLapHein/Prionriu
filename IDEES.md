@@ -20,7 +20,7 @@ Cycle de 4 saisons, chacune avec son décor et ses effets.
 Pistes de rendu : teinte par saison appliquée aux tuiles d'herbe/arbres/champs (filtre ou variantes de tuiles), flocons/feuilles/pétales en particules, tuile « rivière gelée ».
 Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé pour l'hiver).
 
-### 1b. Améliorer les bâtiments (niveaux) 🔍
+### 1b. Améliorer les bâtiments (niveaux) 🛠️ (v1 faite : niveaux 1-3 sur les bâtiments producteurs, maison, entrepôt ; sprites dédiés par niveau à venir)
 Chaque bâtiment peut monter de niveau (ex. 1 à 3 ou 5) contre des ressources : production plus élevée à chaque niveau (ex. +50 % par niveau), nouveau sprite plus grand/soigné, capacité de stockage ou nombre de villageois en hausse. Coût croissant, niveau limité par le rang du royaume (village, bourg, royaume) pour garder la progression. Lien avec les quêtes (« Monter un moulin au niveau 3 »).
 
 ### 1c. Exploration par brume 🔍
@@ -128,3 +128,5 @@ Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code p
 *Journal : 2026-12-20 — château niveau 1 dès le départ (2×2, évolutif), 13 quêtes en chaîne avec récompenses et déblocage des bâtiments, journal de quêtes.*
 
 *Journal : 2026-12-20 — commerce v1 : village voisin Gué-Clair (données dans `VILLAGES`), comptoir (sprite provisoire = entrepôt, à illustrer), caravanes à contrats, relation par niveaux, chemin au comptoir = voyage −33 %, 4 nouvelles quêtes (comptoir, caravane, amitié, négociant). À étudier : d'autres villages, carte du royaume, sprite de village voisin.*
+
+*Journal : 2026-12-20 (nuit) — niveaux de bâtiments : bouton Améliorer (production ×1/×1,5/×2, maison +2 logements, entrepôt +150), niv. 2 dès 15 habitants, niv. 3 dès 30, pastille « II/III » sur la carte, 2 quêtes (Un bâtiment amélioré, Maître bâtisseur), sauvegardes anciennes compatibles. Fin des 404 des sprites de vie.*
