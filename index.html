@@ -786,8 +786,8 @@ function majVie(dt){
   VIE.bk.clear(); for(const e of [...VIE.vill,...VIE.ani]){ if(e.hide>0||e.x!==undefined) continue; const k=Math.round(e.j)*N+Math.round(e.i); (VIE.bk.get(k)||VIE.bk.set(k,[]).get(k)).push(e); }
 }
 function arrive(e){
-  if(e.role==="por"){ if(e.charge){ e.charge=null; e.wait=1.2; } else { e.charge=e.res; e.wait=1.5; e.versStock=true; } return; }
-  if(e.versMaison){ e.versMaison=false; e.hide=4+Math.random()*8; }
+  if(e.role==="por"){ e.hide=1.2+Math.random(); if(e.charge){ e.charge=null; e.wait=.3; } else { e.charge=e.res; e.wait=.3; e.versStock=true; } return; }
+  if(e.versMaison){ e.versMaison=false; e.hide=2+Math.random()*5; }
 }
 function choisir_(e){
   const ex=explore(Math.round(e.i),Math.round(e.j),e.role==="por"?40:8);
@@ -797,6 +797,9 @@ function choisir_(e){
       if(!e.charge&&q&&e.path.length===0){ e.charge=e.res; e.versStock=true; } }
     if(!e.path.length&&e.charge===null&&!e.versStock){ e.charge=e.res; e.versStock=true; }
     return; }
+  if(Math.random()<.75){ // visite d'un bâtiment : on marche jusqu'à sa porte, on entre (disparition), puis on ressort plus tard
+    const cand=ex.q.filter(([a,b])=>touche(a,b,o=>o.b||o.cst)&&(a!==Math.round(e.i)||b!==Math.round(e.j)));
+    if(cand.length){ const g=Math.random()<.35&&porte(e.home.i,e.home.j)&&ex.prev.has(key(...porte(e.home.i,e.home.j)))?porte(e.home.i,e.home.j):rnd(cand); e.path=cheminVers(ex,g[0],g[1]); e.versMaison=true; e.wait=.3; return; } }
   if(Math.random()<.3){ const g=porte(e.home.i,e.home.j); if(g&&ex.prev.has(key(g[0],g[1]))&&(g[0]!==Math.round(e.i)||g[1]!==Math.round(e.j))){ e.path=cheminVers(ex,g[0],g[1]); e.versMaison=true; return; } }
   const c=ex.q.slice(1); if(!c.length){ e.wait=4; return; }
   let g=rnd(c); const r=rnd(c); if(cell(r[0],r[1]).road&&!cell(g[0],g[1]).road) g=r;
@@ -820,7 +823,8 @@ function decoupePlanche(im,n,lignes){ const W0=im.width,H0=im.height,cw=Math.flo
       if(x1<0){ row.push(null); continue; } const c=document.createElement("canvas"); c.width=x1-x0+1; c.height=y1-y0+1; c.getContext("2d").drawImage(src,k*cw+x0,l*ch+y0,c.width,c.height,0,0,c.width,c.height); row.push(c); mh=Math.max(mh,c.height); }
     rows.push(row); }
   return {rows,mh}; }
-function chargeVie(){ for(const [nom,df] of Object.entries(VSPR)){ VIMG[nom]=[];
+const VICO={};
+function chargeVie(){ for(const k of RES){ const im=new Image(); im.onload=()=>{VICO[k]=im;}; im.src=`assets/icones/${k}.png`; } for(const [nom,df] of Object.entries(VSPR)){ VIMG[nom]=[];
     for(const suf of ["","1","2","3","4"]){ const im=new Image(); im.onload=()=>{ try{ const r=decoupePlanche(im,df.n,df.lignes); if(r.mh>0&&r.rows.every(l=>l.some(Boolean))) VIMG[nom].push(r); }catch(e){ console.warn("planche vie illisible",nom,e); } };
       im.src=`assets/vie/${nom}${suf}.png`; } } }
 function sprVie(nom,e,fr,ligne,cx,cy,s,X,Y){ const L=VIMG[nom]; if(!L||!L.length) return false; const v=L[(e.vi||0)%L.length], row=v.rows[Math.min(ligne||0,v.rows.length-1)], c=row[fr%row.length]||row.find(Boolean); if(!c) return false;
@@ -830,9 +834,10 @@ function dessinEntite(e,X,Y){
   const p=toWorld(e.i,e.j), s=e.dir;
   if(e.k==="vil"&&VIMG.villageois&&VIMG.villageois.length){ const l=e.mv?Math.sin(e.ph)>0:false, bob=e.mv?-Math.abs(Math.sin(e.ph))*1.2:0;
     ombre(X,Y,p.x,p.y,10); const U=4, cy=p.y+bob;
-    if(e.charge&&!e.front){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,p.x,cy,s,U,-3.6,-10,1.4,6,c); else rc(X,Y,p.x,cy,s,U,-3.8,-8.5,2.6,3.6,c); }
     sprVie("villageois",e,e.mv?Math.floor(e.ph*.6)%4:0,e.front?0:1,p.x,cy,s,X,Y);
-    if(e.charge&&e.front){ const c=RCOL[e.charge]; if(e.charge==="bois") rc(X,Y,p.x,cy,s,U,1.4,-7,1.4,6,c); else rc(X,Y,p.x,cy,s,U,1.2,-6,2.6,3.6,c); }
+    if(e.charge&&VICO[e.charge]){ const ic=VICO[e.charge], z=26, x=p.x-z/2, y=cy-VSPR.villageois.h-z-2;   // ressource portée : petite icône au-dessus de la tête
+      ctx.fillStyle="rgba(30,20,10,.55)"; ctx.beginPath(); ctx.ellipse(X(p.x),Y(y+z/2),Math.max(1,X(p.x+z*.62)-X(p.x)),Math.max(1,Y(y+z*.62)-Y(y)),0,0,6.3); ctx.fill();
+      ctx.imageSmoothingEnabled=true; ctx.drawImage(ic,X(x),Y(y),Math.max(1,X(x+z)-X(x)),Math.max(1,Y(y+z)-Y(y))); ctx.imageSmoothingEnabled=false; }
     return; }
   if(e.k!=="vil"&&VIMG[{canard:"canard",lapin:"lapin",renard:"renard"}[e.k]]&&VIMG[e.k].length){ const hop=(e.k==="lapin"&&e.mv)?Math.abs(Math.sin(e.ph*.5))*8:0, fr=e.k==="canard"?Math.floor(e.ph*1.5)%4:!e.mv?0:e.k==="lapin"?Math.min(3,Math.floor((1-Math.hypot(e.ti-e.i,e.tj-e.j)/(e.sd||1))*4)):Math.floor(e.ph*.5)%4;
     if(e.k!=="canard") ombre(X,Y,p.x,p.y,e.k==="renard"?10:7);
