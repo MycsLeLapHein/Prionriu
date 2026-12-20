@@ -65,17 +65,17 @@ const FILES = {
   coude_3:"riviere/coude_3", coude_4:"riviere/coude_4", source:"riviere/source", lac:"riviere/lac", pont:"riviere/pont",
   curseur:"ui/curseur_tuile"
 };
-// Bâtiments : w = largeur dessinée, dy = décalage du bas du sprite par rapport au centre de la tuile
+// Bâtiments : w = largeur dessinée (= losange de la tuile), yt = ligne du sprite où se trouvent les pointes de la base (posée au centre de la tuile)
 const BLD = {
-  maison:    {nom:"Maison",       spr:"maison1",   w:230,dy:34, cout:{bois:15,pierre:5},  desc:"Loge 4 habitants.", loge:4},
-  champ_ble: {nom:"Champ de blé", spr:"champ_ble", w:252,dy:62, cout:{bois:8},            desc:"Produit du blé.", prod:{ble:.14}, sur:["herbe","champ"]},
-  ferme:     {nom:"Ferme",        spr:"ferme",     w:230,dy:34, cout:{bois:30,or:10},     desc:"Produit du blé.", prod:{ble:.30}},
-  moulin_eau:{nom:"Moulin à eau", spr:"moulin_eau",w:330,dy:44, cout:{bois:40,pierre:20}, desc:"Au bord de l'eau : 0,4 blé → 0,2 farine /s.", eau:true, moud:{ble:.4,farine:.2}},
-  pecheur:   {nom:"Pêcheur",      spr:"pecheur",   w:330,dy:44, cout:{bois:20},           desc:"Au bord de l'eau : pêche du poisson.", eau:true, prod:{poisson:.22}},
-  scierie:   {nom:"Scierie",      spr:"scierie",   w:220,dy:34, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
-  carriere:  {nom:"Carrière",     spr:"carriere",  w:220,dy:34, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
-  marche:    {nom:"Marché",       spr:"marche",    w:220,dy:34, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
-  entrepot:  {nom:"Entrepôt",     spr:"entrepot",  w:220,dy:34, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
+  maison:    {nom:"Maison",       spr:"maison1",w:252,yt:167, cout:{bois:15,pierre:5},  desc:"Loge 4 habitants.", loge:4},
+  champ_ble: {nom:"Champ de blé", spr:"champ_ble",w:252,yt:116, cout:{bois:8},            desc:"Produit du blé.", prod:{ble:.14}, sur:["herbe","champ"]},
+  ferme:     {nom:"Ferme",        spr:"ferme",w:252,yt:159, cout:{bois:30,or:10},     desc:"Produit du blé.", prod:{ble:.30}},
+  moulin_eau:{nom:"Moulin à eau", spr:"moulin_eau",w:280,yt:330, cout:{bois:40,pierre:20}, desc:"Au bord de l'eau : 0,4 blé → 0,2 farine /s.", eau:true, moud:{ble:.4,farine:.2}},
+  pecheur:   {nom:"Pêcheur",      spr:"pecheur",w:280,yt:278, cout:{bois:20},           desc:"Au bord de l'eau : pêche du poisson.", eau:true, prod:{poisson:.22}},
+  scierie:   {nom:"Scierie",      spr:"scierie",w:252,yt:184, cout:{bois:25,pierre:5},  desc:"Produit du bois.", prod:{bois:.30}},
+  carriere:  {nom:"Carrière",     spr:"carriere",w:252,yt:137, cout:{bois:30,or:10},     desc:"Produit de la pierre.", prod:{pierre:.18}},
+  marche:    {nom:"Marché",       spr:"marche",w:252,yt:158, cout:{bois:40,pierre:20}, desc:"Permet l'échange. +0,1 or/s.", prod:{or:.10}, marche:true},
+  entrepot:  {nom:"Entrepôt",     spr:"entrepot",w:252,yt:212, cout:{bois:50,pierre:15}, desc:"+300 de stock maximum.", stock:300}
 };
 const BORDER = ["maison","champ_ble","ferme","moulin_eau","pecheur","scierie","carriere","marche","entrepot"];
 const ROAD_COST = {pierre:1,bois:1};
@@ -424,8 +424,8 @@ function draw(){
       const c=map[j][i], im=img[c.ground];
       const lx=X(p.x-126), ty=Y(p.y-63), rx=X(p.x+126), by=Y(p.y-63+im.height);
       ctx.drawImage(im,lx,ty,rx-lx+1,by-ty+1);
-      if(c.b){ const d=BLD[c.b], o=img[d.spr], w=d.w, h=o.height*w/o.width;
-        const bx=X(p.x-w/2), bt=Y(p.y+d.dy-h); ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y+d.dy)-bt); }
+      if(c.b){ const d=BLD[c.b], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k;
+        const bx=X(p.x-w/2), bt=Y(p.y-d.yt*k); ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y-d.yt*k+h)-bt); }
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
       if(ghost&&ghost.i===i&&ghost.j===j) drawGhost(p,i,j,X,Y,gt);
@@ -436,8 +436,8 @@ function drawGhost(p,i,j,X,Y,gt){
   const refus=raisonRefus(gt,i,j), ok=!refus&&(moving||peutPayer(coutDe(gt)));
   ctx.beginPath(); ctx.moveTo(X(p.x),Y(p.y-63)); ctx.lineTo(X(p.x+126),Y(p.y)); ctx.lineTo(X(p.x),Y(p.y+63)); ctx.lineTo(X(p.x-126),Y(p.y)); ctx.closePath();
   ctx.fillStyle=ok?"rgba(120,255,120,.35)":"rgba(255,80,60,.4)"; ctx.fill();
-  if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, h=o.height*w/o.width;
-    ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(p.y+d.dy-h),X(p.x+w/2)-X(p.x-w/2),Y(p.y+d.dy)-Y(p.y+d.dy-h)); ctx.globalAlpha=1; }
+  if(gt!=="route"){ const d=BLD[gt], o=img[d.spr], w=d.w, k=w/o.width, h=o.height*k, t0=p.y-d.yt*k;
+    ctx.globalAlpha=ok?.65:.35; ctx.drawImage(o,X(p.x-w/2),Y(t0),X(p.x+w/2)-X(p.x-w/2),Y(t0+h)-Y(t0)); ctx.globalAlpha=1; }
 }
 function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient un résidu)
   const z=cam.z*dpr, ox=Math.round(W*dpr/2-cam.x*z), oy=Math.round(H*dpr/2-cam.y*z);
@@ -448,7 +448,7 @@ function cursor(p,a){ // le curseur est rogné sur le losange (le haut contient 
 const imgs=Object.entries(FILES).map(([k,f])=>[k,`assets/${f}.png`]);
 BORDER.forEach(t=>{ const s=BLD[t].spr; if(!imgs.some(x=>x[0]===s)) imgs.push([s,`assets/batiments/${s}.png`]); });
 Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
-  const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src;
+  const im=new Image(); im.onload=()=>{img[k]=im;res();}; im.onerror=()=>rej(src); im.src=src+"?v=3";
 }))).then(()=>{
   buildMap(); appliquer(charger()||neuf()); resize(); construireMenu();
   const c=toWorld(8,8); cam.x=c.x; cam.y=c.y; cam.z=Math.min(.8,Math.max(.35,W/2600));
