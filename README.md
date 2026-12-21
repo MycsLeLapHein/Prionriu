@@ -16,6 +16,10 @@ Prionriu est l'ancien nom de Prigonrieux, « profond ruisseau » : eau, ruisseau
 - Sons et musiques jour/nuit, ambiance selon la saison.
 - Sauvegarde locale automatique dans le navigateur.
 
+## Mises à jour (bandeau « Recharger le jeu »)
+Le jeu vérifie `version.json` toutes les 60 s (sans cache). Si une nouvelle version est publiée, un bandeau apparaît en haut au milieu : « Mise à jour disponible — Recharger le jeu » (la partie est sauvegardée avant le rechargement).
+La version se met à jour **toute seule** : le workflow `.github/workflows/version.yml` tamponne `version.json` et `const BUILD` dans `index.html` à chaque merge dans `main`. Rien à faire dans les PR (ne pas toucher à `BUILD` ni `version.json`). En local, `BUILD="dev"` désactive la vérification.
+
 ## Commandes
 | Action | Commande |
 |---|---|
