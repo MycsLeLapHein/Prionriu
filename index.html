@@ -1013,10 +1013,7 @@ function draw(){
       else if(c.b){ const fl=orienteEau(c.b,i,j), d=BLD[c.b], sb=sp(d.spr), o=sb?tex(d.spr):img[d.spr], w=sb?sb.w:d.w, yt=sb?sb.yt:d.yt, k=w/o.width, h=o.height*k;
         const bx=X(p.x-w/2), bt=Y(p.y-yt*k);
         if(fl){ ctx.save(); ctx.translate(2*X(p.x),0); ctx.scale(-1,1); }
-        ctx.drawImage(tex(d.spr),bx,bt,X(p.x+w/2)-bx,Y(p.y-yt*k+h)-bt); if(fl) ctx.restore();
-        if(c.lv>1){ const z=X(1)-X(0), fs=Math.max(8,Math.round(22*z)); ctx.font="bold "+fs+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-          const tx=["","","II","III"][c.lv], bw=fs*(.9+.45*tx.length), bh=fs*1.15, cx=X(p.x), cy=Y(p.y+34); ctx.fillStyle="rgba(40,24,8,.82)"; ctx.strokeStyle="#e8c25a"; ctx.lineWidth=Math.max(1,z*1.5);
-          ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/3); ctx.fill(); ctx.stroke(); ctx.fillStyle="#ffe08a"; ctx.fillText(tx,cx,cy+1); } }
+        ctx.drawImage(tex(d.spr),bx,bt,X(p.x+w/2)-bx,Y(p.y-yt*k+h)-bt); if(fl) ctx.restore(); }
       if(c.up&&c.b){ const z=X(1)-X(0), fs=Math.max(9,Math.round(20*z)); ctx.font=fs+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("🔨",X(p.x),Y(p.y+34)); }
       vieTuile(i,j,X,Y);
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
