@@ -81,6 +81,9 @@ Donner de la vie à la carte, en 2D (petits sprites animés qui se déplacent, p
 - **Partout** : vent dans les arbres, roue du moulin qui tourne, fumée, lumières la nuit.
 Technique : sprites animés (2-4 images) générés avec Gemini / Nano Banana, déplacement simple point à point, désactivable dans les options (mobile).
 
+### 9c. Bâtiments en travaux (chantier) par saison 🔍
+Les améliorations ont un temps de chantier ; pour l'instant seul un 🔨 est affiché. Créer des visuels de chantier : échafaudage de bois, pierres et planches empilées, ouvriers/outils, bâtiment à moitié monté, avec une barre de progression. Déclinés par saison (neige sur l'échafaudage l'hiver, feuilles en automne, herbe verte au printemps/été) pour rester cohérents avec le décor. Variantes : chantier de construction (nouveau bâtiment) et chantier d'amélioration (niveau supérieur). Assets générés avec Gemini / Nano Banana, 4 saisons x 1 ou 2 tailles de chantier ; sinon une version unique teintée en code.
+
 ### 9. Sons et musique 🛠️ (v1 faite : ambiance générée par code, bouton 🔊/touche M ; vrais enregistrements à venir si souhaité)
 Ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver. Musique médiévale douce.
 
