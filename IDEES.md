@@ -119,6 +119,15 @@ Compteur de ticks unique (date = fonction du tick), sauvegardé en local, pausab
 ### 13. Variantes de tuiles par saison 🛠️ en partie (sprites hiver : arbres, rochers, sol, rivière gelée, moulin, pêcheur, maison, ferme, champ ; automne/printemps : arbres, herbe, champ ; reste : bâtiments de nuit, automne/printemps, autres bâtiments d'hiver)
 Décliner les tuiles avec Gemini / Nano Banana (4 palettes) ou teinter en code pour limiter le nombre d'assets.
 
+### 15. Chaînes de production (transformation) 🔍
+Passer par toutes les étapes de fabrication pour obtenir un produit final. Exemple : pêche → atelier (transformer/préparer le poisson) → cuisine (cuire le poisson). La cuisine sert aussi à faire du pain avec blé (farine du moulin) + eau. Principes : chaque bâtiment de transformation consomme une ressource et en produit une autre, les produits finis valent plus (échange, quêtes, faim/bonheur des villageois), les villageois portent la ressource d'un bâtiment à l'autre. Autres chaînes possibles : bois → scierie → planches → menuiserie ; pierre → tailleur ; laine → tissage. Besoin : nouveaux bâtiments (atelier, cuisine/boulangerie), nouvelles icônes de ressources, affichage du flux dans l'interface.
+
+### 16. Interface entièrement verte 🔍
+Refaire l'interface (barres, boutons, panneaux, menus) dans une charte verte cohérente avec le thème ruisseau/nature. Garder lisibilité et contraste (texte clair sur vert foncé), variantes d'états (survol, actif, désactivé). Éléments à regénérer avec Gemini / Nano Banana ou à styler en code ; à décliner selon la saison en option.
+
+### 17. Infos sur les bâtiments 🔍
+Fiche d'information au clic sur un bâtiment : nom, niveau, ce qu'il produit et consomme, production par heure, bonus (route, saison, rivière), nombre de villageois, état (chantier, arrêt), coût et gain de la prochaine amélioration. Infobulle courte au survol, fiche détaillée au clic. Ajouter les infos au fur et à mesure selon les besoins.
+
 ---
 
 *Journal : 2026-12-20 — création de la feuille (saisons, date/heure, thème ruisseau).*
