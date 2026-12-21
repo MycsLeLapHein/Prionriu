@@ -1181,7 +1181,7 @@ Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
 
 // ---------- Mise à jour : version.json (tamponné par le workflow GitHub à chaque merge dans main) ----------
-const BUILD="20261221-063326-95c79bd";
+const BUILD="20261221-064112-078a392";
 (function(){
   if(BUILD==="dev"||!/^https?:/.test(location.protocol)) return;
   let masque=false;
