@@ -238,7 +238,7 @@ function appliquer(g){
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.cst){ c.road=false; c.plein=false; } }
   const ANC={bosquet:"arbre",cailloux:"rocher"}; g.bld.forEach(b=>{ if(ANC[b.t]&&inMap(b.i,b.j)) (g.nat=g.nat||[]).push([b.i,b.j,ANC[b.t]]); }); g.bld=g.bld.filter(b=>!ANC[b.t]);
   g.bld=g.bld.filter(b=>{ if(inMap(b.i,b.j)&&map[b.j][b.i].cst){ if(BLD[b.t]) for(const k in BLD[b.t].cout) g.res[k]=(g.res[k]||0)+BLD[b.t].cout[k]; return false; } return true; });
-  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; map[b.j][b.i].lv=ameliorable(b.t)?lvDe(b):1; } });
+  g.bld.forEach(b=>{ if(inMap(b.i,b.j)&&BLD[b.t]){ map[b.j][b.i].b=b.t; map[b.j][b.i].flip=!!b.f; map[b.j][b.i].lv=ameliorable(b.t)?lvDe(b):1; map[b.j][b.i].up=b.u&&b.u.n>lvDe(b)&&b.u.n<=LV_MAX?{n:b.u.n,r:Math.max(0,+b.u.r||0)}:null; } });
   if(g.nat){ for(let j=0;j<N;j++) for(let i=0;i<N;i++) map[j][i].nat=null; g.nat.forEach(([i,j,t])=>{ if(inMap(i,j)) map[j][i].nat=t; }); }
   raccorderTout();
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(c.nat&&(c.b||c.cst||c.road||!["arbre","rocher","minerai"].includes(c.nat))) c.nat=null; }
@@ -247,8 +247,8 @@ function sauver(){
   try{
     const roads=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].road) roads.push([i,j]);
     G.roads=roads; G.plein=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].plein) G.plein.push([i,j]); G.nat=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].nat) G.nat.push([i,j,map[j][i].nat]);
-    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b,f:map[j][i].flip?1:0,n:map[j][i].lv>1?map[j][i].lv:undefined});
-    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t,f:moving.f?1:0,n:moving.lv>1?moving.lv:undefined});
+    G.bld=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++) if(map[j][i].b) G.bld.push({i,j,t:map[j][i].b,f:map[j][i].flip?1:0,n:map[j][i].lv>1?map[j][i].lv:undefined,u:map[j][i].up||undefined});
+    if(moving) G.bld.push({i:moving.i,j:moving.j,t:moving.t,f:moving.f?1:0,n:moving.lv>1?moving.lv:undefined,u:moving.up||undefined});
     localStorage.setItem(SAVE_KEY,JSON.stringify(G));
   }catch(e){}
 }
@@ -342,7 +342,9 @@ function voileNuit(){ const c=lumiere(heure()); if(c[0]>=254&&c[1]>=254&&c[2]>=2
 // ---------- Règles ----------
 const CAP_BASE=300;   // plafond de départ ; les quêtes/récompenses relèveront G.capBonus
 // Niveaux de bâtiment : 1 à 3 (production ×1 / ×1,5 / ×2, logement +2 par niveau, entrepôt +150 par niveau). Niveau 2 dès 15 habitants, niveau 3 dès 30.
-const LV_MAX=3, LV_POP=[0,0,15,30], LV_COUT=[0,0,2,4];   // coût = coût de base × LV_COUT[niveau visé]
+const LV_MAX=3, LV_POP=[0,0,15,30], LV_COUT=[0,0,2,4], LV_TEMPS=[0,0,90,240];   // durée du chantier (secondes de jeu) selon le niveau visé ; l'ancien niveau reste actif pendant les travaux
+const fmtT=s=>{ s=Math.max(0,Math.ceil(s)); return s>=60?Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s":s+" s"; };
+// coût = coût de base × LV_COUT[niveau visé]
 const lvDe=b=>Math.max(1,Math.min(LV_MAX,(b&&b.n)||1));
 const ameliorable=t=>{ const d=BLD[t]; return !!(d&&(d.prod||d.moud||d.loge||d.stock)); };
 const lvMult=n=>1+.5*(n-1);
@@ -351,11 +353,14 @@ const capStock=()=>CAP_BASE+(G.capBonus||0)+G.bld.reduce((s,b)=>s+(BLD[b.t].stoc
 const capPop=()=>CH().loge+G.bld.reduce((s,b)=>s+(BLD[b.t].loge?BLD[b.t].loge+2*(lvDe(b)-1):0),0);
 function coutAmelio(t,n){ const o={}; for(const k in BLD[t].cout) o[k]=BLD[t].cout[k]*LV_COUT[n]; return o; }
 function ameliorer(i,j){ const c=cell(i,j); if(!c||!c.b||!ameliorable(c.b)) return; const n=lvCell(i,j);
+  if(c.up){ toast("Travaux déjà en cours"); return; }
   if(n>=LV_MAX){ toast("Niveau maximum"); return; }
   if(!G.q.tout&&Math.floor(G.pop)<LV_POP[n+1]){ toast("Il faut "+LV_POP[n+1]+" habitants pour passer au niveau "+(n+1)); return; }
   const cout=coutAmelio(c.b,n+1); if(!peutPayer(cout)){ toast("Ressources insuffisantes"); return; }
-  payer(cout); c.lv=n+1; G.bld=G.bld.filter(b=>!(b.i===i&&b.j===j)); G.bld.push({i,j,t:c.b,f:c.flip?1:0,n:c.lv});
-  sfx("ameliore"); toast(BLD[c.b].nom+" niveau "+c.lv); tickQuetes(); sauver(); refreshUI(); majSide(); }
+  payer(cout); c.up={n:n+1,r:LV_TEMPS[n+1]};
+  toast("Travaux lancés : niveau "+(n+1)+" dans "+fmtT(c.up.r)); sauver(); refreshUI(); majSide(); }
+function finirAmelio(c){ const n=c.up.n; c.lv=n; c.up=null; sfx("ameliore"); toast(BLD[c.b].nom+" niveau "+n); tickQuetes(); sauver(); refreshUI(); }
+function majChantiers(dt){ for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=map[j][i]; if(!c.up||!c.b) continue; c.up.r-=dt; if(c.up.r<=0) finirAmelio(c); else { const e=document.getElementById("upt_"+i+"_"+j); if(e) e.textContent=fmtT(c.up.r); const p=document.getElementById("upb_"+i+"_"+j); if(p) p.style.width=(100*(1-c.up.r/LV_TEMPS[c.up.n]))+"%"; } } }
 const autourEau=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&isWater(o)&&o.k!=="pont"; });
 const autourRoute=(i,j)=>Object.values(DIRS).some(([di,dj])=>{ const o=cell(i+di,j+dj); return o&&(o.road||o.k==="pont"); });
 function multi(i,j){ return 1+(autourEau(i,j)?.25:0)+(autourRoute(i,j)?.25:0); }
@@ -398,16 +403,16 @@ function deplacer(i,j){
   const c=cell(i,j); if(!c) return;
   if(!moving){
     if(!c.b){ toast("Clique d'abord un bâtiment"); return; }
-    moving={t:c.b,i,j,f:c.flip,lv:c.lv}; c.b=null; c.flip=false; c.lv=1; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
+    moving={t:c.b,i,j,f:c.flip,lv:c.lv,up:c.up}; c.b=null; c.flip=false; c.lv=1; c.up=null; toast("Clique la nouvelle tuile (Échap : annuler)"); return;
   }
   const r=raisonRefus(moving.t,i,j); if(r){ toast(r); return; }
-  c.b=moving.t; c.lv=moving.lv||1; c.flip=orientationAuto(moving.t,i,j); rotPref=null; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
+  c.b=moving.t; c.lv=moving.lv||1; c.up=moving.up||null; c.flip=orientationAuto(moving.t,i,j); rotPref=null; if(LIEN.has(moving.t)) raccorder(i,j); moving=null; sauver(); refreshUI(); toast("Bâtiment déplacé");
 }
 function demolir(i,j){
   const c=cell(i,j); if(!c) return;
   if(c.cst){ toast("Le château ne peut pas être démoli"); return; }
   if(c.nat){ const g=c.nat==="arbre"?{bois:3}:c.nat==="rocher"?{pierre:3}:c.nat==="minerai"?{pierre:5,or:3}:{bois:1}; payer(g,+1); c.nat=null; toast("Défriché ("+Object.entries(g).map(([k,v])=>"+"+v+" "+RNAME[k].toLowerCase()).join(", ")+")"); }
-  else if(c.b){ const d=BLD[c.b]; const rem={}, fl=1+(c.lv>1?LV_COUT.slice(2,c.lv+1).reduce((a,b)=>a+b,0):0); for(const k in d.cout) rem[k]=Math.floor(d.cout[k]*fl/2); payer(rem,+1); c.b=null; c.lv=1; toast("Démoli (50 % rendus)"); }
+  else if(c.b){ const d=BLD[c.b]; const rem={}, fl=1+(c.lv>1?LV_COUT.slice(2,c.lv+1).reduce((a,b)=>a+b,0):0); for(const k in d.cout) rem[k]=Math.floor(d.cout[k]*fl/2); payer(rem,+1); c.b=null; c.lv=1; c.up=null; toast("Démoli (50 % rendus)"); }
   else if(c.road){ c.road=false; c.plein=false; refreshRoads(i,j); toast("Chemin retiré"); }
   else return;
   sauver(); refreshUI();
@@ -423,6 +428,7 @@ function update(dt){
     if(d.prod) for(const k in d.prod) add(k,d.prod[k]*m*dt);
     if(d.moud){ const q=Math.min(1,R.ble/(d.moud.ble*dt||1)); if(q>0&&R.farine<cap){ add("ble",-d.moud.ble*dt*q); add("farine",d.moud.farine*dt*q*m); } }
   }
+  majChantiers(dt);
   arriveesCaravanes();
   // habitants : impôts, nourriture, croissance
   const pop=Math.floor(G.pop);
@@ -504,7 +510,8 @@ function majSide(){
       if(d.prod) h+=Object.entries(d.prod).map(([k,v])=>`<div>+${(v*m).toFixed(2)} ${ic(k,16)}/s</div>`).join("");
       if(d.moud) h+=`<div>−${(d.moud.ble*1).toFixed(1)} ${ic("ble",16)} → +${(d.moud.farine*m).toFixed(2)} ${ic("farine",16)}/s</div>`; }
     if(ameliorable(c.b)){ const lv=lvCell(t.i,t.j); h+=`<div class="m">Niveau ${lv}/${LV_MAX}${d.loge?` · loge ${d.loge+2*(lv-1)}`:""}${d.stock?` · stock +${d.stock+150*(lv-1)}`:""}</div>`;
-      if(sel&&lv<LV_MAX){ const co=coutAmelio(c.b,lv+1), pk=!G.q.tout&&Math.floor(G.pop)<LV_POP[lv+1]; h+=`<button onclick="ameliorer(${t.i},${t.j})" style="margin-top:6px" ${peutPayer(co)&&!pk?"":"disabled"}>Améliorer → niv. ${lv+1}</button> <span class="cout">${coutHTML(co)}</span>${pk?`<div class="m">Requiert ${LV_POP[lv+1]} habitants</div>`:""}`; } }
+      if(c.up){ const u=c.up; h+=`<div class="m">🔨 Travaux → niv. ${u.n} : <b id="upt_${t.i}_${t.j}">${fmtT(u.r)}</b>${G.speed===0?" (en pause)":""}</div><div style="height:6px;background:#3a2a14;border-radius:3px;margin:3px 0"><div id="upb_${t.i}_${t.j}" style="height:100%;width:${100*(1-u.r/LV_TEMPS[u.n])}%;background:#e8c25a;border-radius:3px"></div></div><div class="m">Le bâtiment garde son niveau actuel jusqu'à la fin.</div>`; }
+      else if(sel&&lv<LV_MAX){ const co=coutAmelio(c.b,lv+1), pk=!G.q.tout&&Math.floor(G.pop)<LV_POP[lv+1]; h+=`<button onclick="ameliorer(${t.i},${t.j})" style="margin-top:6px" ${peutPayer(co)&&!pk?"":"disabled"}>Améliorer → niv. ${lv+1} (${fmtT(LV_TEMPS[lv+1])})</button> <span class="cout">${coutHTML(co)}</span>${pk?`<div class="m">Requiert ${LV_POP[lv+1]} habitants</div>`:""}`; } }
     if(sel) h+=`<button onclick="demolir(${t.i},${t.j});sel=null;majSide()" style="margin-top:6px">Démolir</button>`;
   } else if(sel&&!c.cst) h+=`<div class="m">Choisis un bâtiment dans le menu pour construire ici.</div><button onclick="construireIci()" style="margin-top:6px;display:none"></button>`;
   e.innerHTML=h; e.style.display="block";
@@ -1010,6 +1017,7 @@ function draw(){
         if(c.lv>1){ const z=X(1)-X(0), fs=Math.max(8,Math.round(22*z)); ctx.font="bold "+fs+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
           const tx=["","","II","III"][c.lv], bw=fs*(.9+.45*tx.length), bh=fs*1.15, cx=X(p.x), cy=Y(p.y+34); ctx.fillStyle="rgba(40,24,8,.82)"; ctx.strokeStyle="#e8c25a"; ctx.lineWidth=Math.max(1,z*1.5);
           ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,bh/3); ctx.fill(); ctx.stroke(); ctx.fillStyle="#ffe08a"; ctx.fillText(tx,cx,cy+1); } }
+      if(c.up&&c.b){ const z=X(1)-X(0), fs=Math.max(9,Math.round(20*z)); ctx.font=fs+"px serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("🔨",X(p.x),Y(p.y+34)); }
       vieTuile(i,j,X,Y);
       if(sel&&sel.i===i&&sel.j===j) cursor(p,1);
       else if(hover&&hover.i===i&&hover.j===j&&!ghost) cursor(p,.6);
