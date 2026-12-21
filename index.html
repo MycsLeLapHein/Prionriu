@@ -1095,7 +1095,10 @@ function draw(){
 function dessinChateau(X,Y){
   const p=toWorld(CASTLE.i+.5,CASTLE.j+.5), niv=CH(); let n=niv.spr; if(!img[n]&&!(simg[SDIR[saison()]]&&simg[SDIR[saison()]][n])) n=CHATEAU[0].spr;
   const sb=sp(n), o=sb?tex(n):img[n], w=sb?sb.w:504, yt=sb?sb.yt:297, k=w/o.width, h=o.height*k, bx=X(p.x-w/2), bt=Y(p.y-yt);
+  const mir=!!(G&&G.chateau&&G.chateau.flip);
+  if(mir){ ctx.save(); ctx.translate(X(p.x),0); ctx.scale(-1,1); ctx.translate(-X(p.x),0); }
   ctx.drawImage(o,bx,bt,X(p.x+w/2)-bx,Y(p.y-yt+h)-bt);
+  if(mir) ctx.restore();
   // drapeau au blason (3 poses, animé) planté sur la pointe de la tour principale ; l'ancien drapeau est effacé des sprites
   const fl=img.drapeau_chateau; if(fl){ const fw=fl.width/3, f=[0,1,2,1][Math.floor(performance.now()/260)%4], u=w/504, dx=p.x-w/2+(252-2)*u, dy=p.y-yt+(46-fl.height)*u;
     ctx.drawImage(fl,f*fw,0,fw,fl.height,X(dx),Y(dy),X(dx+fw*u)-X(dx),Y(dy+fl.height*u)-Y(dy)); }
@@ -1120,8 +1123,8 @@ let rotPref=null;   // null = auto ; "SE" ou "SO" = face de la porte forcée pou
 const libreChemin=o=>o&&!o.b&&!o.nat&&!o.cst&&!o.road&&!isWater(o)&&o.k!=="falaise"&&o.k!=="champ";
 // Chemin le plus court (4 tuiles d'herbe libres au plus) de la tuile devant la porte jusqu'à un chemin existant ; contourne le bâtiment si la route est au nord.
 // Renvoie la liste des tuiles à daller ([] = la porte donne déjà sur un chemin), ou null.
-function cheminPorte(i,j,face){
-  const di=face==="SW"?0:1, dj=face==="SW"?1:0, si=i+di, sj=j+dj, d0=cell(si,sj); if(!d0) return null;
+function cheminPorte(i,j,face,dep){
+  const di=face==="SW"?0:1, dj=face==="SW"?1:0, si=dep?dep[0]:i+di, sj=dep?dep[1]:j+dj, d0=cell(si,sj); if(!d0) return null;
   if(d0.road||d0.k==="pont") return [];
   if(!libreChemin(d0)) return null;
   const prev=new Map([[key(si,sj),null]]), file=[[si,sj,1]];
@@ -1144,7 +1147,16 @@ function raccorder(i,j){
   const path=cheminPorte(i,j,porteDe(c0.b,c0.flip)); if(!path) return;
   for(const [pi,pj] of path){ const q=cell(pi,pj); q.road=true; q.plein=true; refreshRoads(pi,pj); }
 }
-function raccorderTout(){ for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t=map[j][i].b; if(t&&LIEN.has(t)) raccorder(i,j); } }
+// Château : sa porte (face SE sur le sprite normal, vers l'est) regarde la route la plus proche, SE ou SO (sprite miroir). Choix fait une fois puis sauvegardé.
+function departChateau(f){ return f==="SW"?[CASTLE.i,CASTLE.j+2]:[CASTLE.i+2,CASTLE.j]; }
+function raccorderChateau(){
+  if(!CASTLE||!G||!G.chateau) return;
+  const ch=G.chateau, L=f=>{ const c=cheminPorte(0,0,f,departChateau(f)); return c?c.length:99; };
+  if(typeof ch.flip!=="boolean"){ const a=L("SE"), b=L("SW"); ch.flip=b<a; }
+  const path=cheminPorte(0,0,ch.flip?"SW":"SE",departChateau(ch.flip?"SW":"SE"));
+  if(path) for(const [pi,pj] of path){ const q=cell(pi,pj); q.road=true; q.plein=true; refreshRoads(pi,pj); }
+}
+function raccorderTout(){ raccorderChateau(); for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const t=map[j][i].b; if(t&&LIEN.has(t)) raccorder(i,j); } }
 function dessinNat(name,p,X,Y,alpha){ // pointe basse du losange du sprite posée sur celle de la tuile
   const m=sp(name), [tx,ty,w,h]=m&&m.kind==="nat"?[m.tx,m.ty,m.w,m.h]:NAT[name], x0=p.x-tx, y0=p.y+63-ty; ctx.globalAlpha=alpha||1;
   ctx.drawImage(tex(name),X(x0),Y(y0),X(x0+w)-X(x0),Y(y0+h)-Y(y0)); ctx.globalAlpha=1;
