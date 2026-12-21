@@ -4,6 +4,7 @@
 > Jeu médiéval en un seul fichier `index.html` (HTML/JS), hébergé sur GitHub. Assets générés avec Gemini / Nano Banana.
 > Style visé : carte isométrique en tuiles (losanges), rivières, routes de terre, montagnes, château, bâtiments (voir `BasePrionriu.gif`).
 > Mettre à jour les cases à chaque étape terminée.
+> **Consigne : tout fil qui livre une nouveauté met aussi à jour `README.md` (fonctionnalités, commandes, structure, crédits).**
 
 ## 1. Concept
 - [x] Valider le genre : gestion / construction de royaume sur carte isométrique, au tour par tour ou temps réel doux
