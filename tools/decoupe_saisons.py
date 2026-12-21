@@ -175,7 +175,7 @@ def bat_comp(saison,feuille,noms,mode,largeurs=None,dil=6):
         p=np.asarray(s).copy(); hh=int(s.height*.45)   # fumée verdie par la clé
         m=(p[...,1]>p[...,0]+22)&(p[...,1]>p[...,2]+22)&(p[...,1]>150); m[hh:]=False; m&=p[...,3]>0
         p[m,0]=p[m,1]=p[m,2]=235; p[m,3]=110; s=Image.fromarray(p,"RGBA")
-        sauver(saison,nom,s,"bat",yt=round(s.height-85*W/TW))
+        sauver(saison,nom,s,"bat",yt=round(s.height-(144 if nom=="chateau" else 85*W/TW)))
 
 PROD=["scierie","carriere","entrepot","marche","puits","moulin_vent"]; CHAT=["chateau","chapelle","tour"]; MAIS=["maison1","maison2","ferme","champ_ble","potager"]
 LARG={"chateau":504}
