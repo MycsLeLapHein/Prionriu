@@ -542,7 +542,7 @@ $("bnew").onclick=()=>{
 
 
 
-// ---------- Sons et musique (Web Audio, 100 % généré par code : aucun fichier) ----------
+// ---------- Sons et musique (bruitages et ambiance générés par code ; musique jour/nuit en mp3) ----------
 // Ambiance selon la saison et l'heure : ruisseau, vent, oiseaux (printemps/été de jour), grillons (été, nuit), luth doux ; petits bruitages. Bouton 🔊 / touche M ; choix mémorisé.
 const AU={on:localStorage.getItem("prionriu_son")!=="0",ctx:null,m:null,ruis:null,vent:null,t:0};
 function auInit(){ if(AU.ctx||!(window.AudioContext||window.webkitAudioContext)) return; try{
@@ -561,21 +561,34 @@ function auChant(){ if(!AU.ctx||!AU.on||document.hidden) return; const s=saison(
       g.gain.setValueAtTime(0,ts); g.gain.linearRampToValueAtTime(.025,ts+.01); g.gain.exponentialRampToValueAtTime(.0001,ts+.1); o.connect(g); g.connect(AU.m); o.start(ts); o.stop(ts+.12); } }
   else if(!jour&&s===1){ for(let k=0;k<6;k++) auNote(4300,t+k*.09,.05,.012,"sine"); } }
 const GAMME=[0,2,3,5,7,9,10,12];   // mode dorien (ambiance médiévale)
-function auLuth(){ if(!AU.ctx||!AU.on||document.hidden) return; const t=AU.ctx.currentTime+.05, base=146.83;   // ré
+function auLuth(){ if(!AU.ctx||!AU.on||document.hidden||MU.ok) return; const t=AU.ctx.currentTime+.05, base=146.83;   // ré
   const n=1+Math.floor(Math.random()*3); let i=Math.floor(Math.random()*GAMME.length);
   for(let k=0;k<n;k++){ i=Math.max(0,Math.min(GAMME.length-1,i+Math.floor(Math.random()*5)-2)); auNote(base*Math.pow(2,GAMME[i]/12),t+k*.42,2.2,.045); }
   if(Math.random()<.35) auNote(base/2,t,3.2,.03,"sine"); }
 function auPlan(){ const rec=(f,min,max)=>{ f(); setTimeout(()=>rec(f,min,max),min+Math.random()*(max-min)); }; rec(auChant,3000,9000); rec(auLuth,6000,14000); }
+// Musique enregistrée (assets/musique/Jour.mp3 et Nuit.mp3) : en boucle, fondu enchaîné au passage jour/nuit. Si les fichiers manquent, on garde le luth généré.
+const MU={VOL:.3,j:null,n:null,ok:false,cur:null,vj:0,vn:0,timer:0};
+function muPiste(src){ const a=new Audio(src); a.loop=true; a.preload="auto"; a.volume=0; return a; }
+function muStart(){ if(MU.j||!AU.on) return; MU.j=muPiste("assets/musique/Jour.mp3"); MU.n=muPiste("assets/musique/Nuit.mp3");
+  for(const a of [MU.j,MU.n]) a.addEventListener("error",()=>{ MU.ok=false; },{once:true});
+  for(const a of [MU.j,MU.n]) a.addEventListener("playing",()=>{ MU.ok=true; },{once:true});
+  MU.timer=setInterval(muTick,100); muPlay(); }
+function muPlay(){ if(!MU.j) return; for(const a of [MU.j,MU.n]) if(AU.on&&a.paused&&a.error==null){ const p=a.play(); if(p&&p.catch) p.catch(()=>{}); } }
+function muTick(){ if(!MU.j) return; const nuit=nuitJeu(), k=.1/4;   // fondu d'environ 4 s
+  MU.vj=Math.max(0,Math.min(1,MU.vj+(nuit||!AU.on?-k:k))); MU.vn=Math.max(0,Math.min(1,MU.vn+(!nuit&&AU.on||!AU.on?-k:k)));
+  MU.j.volume=MU.vj*MU.VOL; MU.n.volume=MU.vn*MU.VOL;
+  for(const a of [MU.j,MU.n]) if(!a.paused&&a.volume===0&&(!AU.on||document.hidden)) a.pause();
+  if(AU.on&&!document.hidden) muPlay(); }
 function sfx(n){ if(!AU.ctx||!AU.on) return; const c=AU.ctx, t=c.currentTime+.01;
   if(n==="pose"){ auNote(180,t,.12,.12,"square"); auNote(120,t+.07,.14,.1,"square"); }
   else if(n==="ameliore"){ [392,494,587,784].forEach((f,k)=>auNote(f,t+k*.08,.4,.08)); }
   else if(n==="quete"){ [523,659,784].forEach((f,k)=>auNote(f,t+k*.12,.6,.09)); }
   else if(n==="refus"){ auNote(110,t,.18,.1,"sawtooth"); } }
-function auBascule(v){ AU.on=v===undefined?!AU.on:v; localStorage.setItem("prionriu_son",AU.on?"1":"0"); $("bson").textContent=AU.on?"🔊":"🔇"; if(AU.on){ auInit(); if(AU.ctx){ AU.ctx.resume(); AU.m.gain.setTargetAtTime(.6,AU.ctx.currentTime,.2); auMaj(); } } else if(AU.ctx) AU.m.gain.setTargetAtTime(0,AU.ctx.currentTime,.1); }
+function auBascule(v){ AU.on=v===undefined?!AU.on:v; localStorage.setItem("prionriu_son",AU.on?"1":"0"); $("bson").textContent=AU.on?"🔊":"🔇"; if(AU.on){ auInit(); muStart(); muPlay(); if(AU.ctx){ AU.ctx.resume(); AU.m.gain.setTargetAtTime(.6,AU.ctx.currentTime,.2); auMaj(); } } else if(AU.ctx) AU.m.gain.setTargetAtTime(0,AU.ctx.currentTime,.1); }
 $("bson").textContent=AU.on?"🔊":"🔇"; $("bson").onclick=()=>auBascule();
-addEventListener("pointerdown",()=>{ if(AU.on){ auInit(); if(AU.ctx&&AU.ctx.state==="suspended") AU.ctx.resume(); } },{passive:true});
-addEventListener("keydown",e=>{ if(e.key==="m"||e.key==="M"){ auBascule(); } else if(AU.on){ auInit(); } });
-document.addEventListener("visibilitychange",()=>{ if(AU.ctx) document.hidden?AU.ctx.suspend():(AU.on&&AU.ctx.resume()); });
+addEventListener("pointerdown",()=>{ if(AU.on){ auInit(); muStart(); if(AU.ctx&&AU.ctx.state==="suspended") AU.ctx.resume(); } },{passive:true});
+addEventListener("keydown",e=>{ if(e.key==="m"||e.key==="M"){ auBascule(); } else if(AU.on){ auInit(); muStart(); } });
+document.addEventListener("visibilitychange",()=>{ if(AU.ctx) document.hidden?AU.ctx.suspend():(AU.on&&AU.ctx.resume()); if(document.hidden){ if(MU.j){ MU.j.pause(); MU.n.pause(); } } else muPlay(); });
 
 // ---------- Quêtes ----------
 // cond : {b:type,n} bâtiments posés · {routes:n} chemins tracés · {pop:n} habitants · {res:clé,n} stock atteint
