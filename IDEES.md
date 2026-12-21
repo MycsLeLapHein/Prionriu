@@ -84,8 +84,11 @@ Technique : sprites animés (2-4 images) générés avec Gemini / Nano Banana, d
 ### 9c. Bâtiments en travaux (chantier) par saison 🔍
 Les améliorations ont un temps de chantier ; pour l'instant seul un 🔨 est affiché. Créer des visuels de chantier : échafaudage de bois, pierres et planches empilées, ouvriers/outils, bâtiment à moitié monté, avec une barre de progression. Déclinés par saison (neige sur l'échafaudage l'hiver, feuilles en automne, herbe verte au printemps/été) pour rester cohérents avec le décor. Variantes : chantier de construction (nouveau bâtiment) et chantier d'amélioration (niveau supérieur). Assets générés avec Gemini / Nano Banana, 4 saisons x 1 ou 2 tailles de chantier ; sinon une version unique teintée en code.
 
-### 9. Sons et musique 🛠️ (v1 faite : ambiance générée par code, bouton 🔊/touche M ; vrais enregistrements à venir si souhaité)
-Ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver. Musique médiévale douce.
+### 9. Sons et musique 🔍
+Ambiance sonore : ruisseau, oiseaux au printemps, grillons l'été, vent l'automne, silence neigeux l'hiver.
+
+### 9d. Musiques par saison, jour et nuit 🔍
+Une musique médiévale douce pour chaque saison (4) avec une version jour et une version nuit (8 pistes en tout) : printemps léger (flûte), été chaleureux (luth), automne mélancolique (violon), hiver calme (harpe, cloches). La musique change avec le calendrier réel et l'heure du jeu, en fondu enchaîné (crossfade) pour éviter les coupures. Boucles courtes à faible poids pour le web, démarrage après un premier clic (règle des navigateurs), options volume musique/effets séparés et coupure. Pistes générées avec un outil de musique IA (à choisir) ou libres de droits.
 
 ---
 
