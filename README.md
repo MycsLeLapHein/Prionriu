@@ -10,7 +10,7 @@ Prionriu est l'ancien nom de Prigonrieux, « profond ruisseau » : eau, ruisseau
 - Ressources : bois, blé, pierre, or, farine (moulin sur le ruisseau) et pêche de poisson.
 - Saisons, date et heure réelles, avec jour et nuit (le Noël du jeu est le vrai Noël).
 - Niveaux de bâtiments (1 à 3) avec temps de chantier.
-- Quêtes en chaîne, une seule active à la fois (la suivante apparaît après récupération de la récompense), avec récompenses et déblocage de bâtiments. Le bouton « Porte » est un interrupteur (clic = porte forcée, nouveau clic = auto ; R change de côté).
+- Quêtes en chaîne, une seule active à la fois (la suivante apparaît après récupération de la récompense), avec récompenses et déblocage de bâtiments.
 - 2e village (Gué-Clair) et commerce : comptoir, caravanes, contrats, relation.
 - Monde vivant : villageois, porteurs, animaux, fumée des cheminées.
 - Sons et musiques jour/nuit, ambiance selon la saison.
