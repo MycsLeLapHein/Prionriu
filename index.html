@@ -50,6 +50,9 @@
   #qnotif.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
   .b.lock{opacity:.5} .b.lock img{filter:grayscale(1)}
   @media(max-width:700px){#quetes{top:185px;right:3vw}#build{right:8px;bottom:56px}#tools{right:8px;bottom:8px;width:auto;flex-direction:row;flex-wrap:wrap;justify-content:center;left:8px}#tools .tr{flex:0 0 auto}#tools .b{flex:1 1 auto;padding:2px 6px}#tools .b img{height:18px;width:18px}#quetes{right:auto;left:50%;transform:translateX(-50%);top:128px;width:min(430px,98vw,calc((100vh - 270px)*1.18))}#qnotif{top:auto;bottom:200px}#side{top:auto;bottom:190px;left:8px;width:200px}.b{width:80px}}
+  #maj{position:fixed;left:50%;top:8px;transform:translate(-50%,-140%);z-index:50;display:flex;align-items:center;gap:12px;padding:7px 14px;font-size:14px;transition:transform .5s;max-width:94vw;pointer-events:auto}
+  #maj.on{transform:translate(-50%,0)} #maj button{background:#F2C230;color:#14110A;font-weight:bold;border-color:#8a5a1a;white-space:nowrap}
+  #maj .x{background:none;border:none;color:#CBB378;padding:0 4px;font-size:16px}
 </style>
 </head>
 <body>
@@ -67,6 +70,7 @@
 <div id="qnotif"></div>
 <div id="build" class="pan"><div id="tabs"></div><div id="items"></div></div>
 <div id="tools" class="pan"><div class="tr"><button id="bpause" title="Pause (Espace)">⏸ Pause</button><button id="b1" title="Reprendre">▶</button></div></div>
+<div id="maj" class="pan"><span>🔄 Mise à jour disponible</span><button id="bmaj">Recharger le jeu</button><button id="xmaj" class="x" title="Plus tard">✕</button></div>
 <div id="toast"></div>
 <div id="load">Chargement…</div>
 <script>
@@ -1129,6 +1133,23 @@ Promise.all(imgs.map(([k,src])=>new Promise((res,rej)=>{
   $("load").remove(); tickQuetes(); refreshUI(); if(!Object.keys(G.q.claimed).length&&!G.q.tout) ouvrirQuetes(true); chargeVie(); requestAnimationFrame(frame);
   if(!localStorage.getItem("prionriu_aide")){ localStorage.setItem("prionriu_aide","1"); setTimeout(()=>toast("Glisse pour déplacer la carte, molette ou pincement pour zoomer · M : son"),1500); }
 }).catch(f=>{ $("load").textContent="Erreur de chargement : "+f; });
+
+// ---------- Mise à jour : version.json (tamponné par le workflow GitHub à chaque merge dans main) ----------
+const BUILD="dev";
+(function(){
+  if(BUILD==="dev"||!/^https?:/.test(location.protocol)) return;
+  let masque=false;
+  async function verifie(){
+    if(masque) return;
+    try{
+      const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
+      const v=(await r.json()).v; if(v&&v!==BUILD) $("maj").classList.add("on");
+    }catch(e){}
+  }
+  $("bmaj").onclick=()=>{ try{ sauver(); }catch(e){} location.reload(); };
+  $("xmaj").onclick=()=>{ masque=true; $("maj").classList.remove("on"); };
+  setInterval(verifie,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) verifie(); });
+})();
 </script>
 </body>
 </html>

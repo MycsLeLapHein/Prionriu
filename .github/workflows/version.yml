@@ -1,0 +1,28 @@
+name: Version du jeu
+# À chaque merge dans main : écrit un nouveau numéro de version dans version.json et dans index.html.
+# Les joueurs qui ont le jeu ouvert voient alors le bandeau « Mise à jour disponible ».
+on:
+  push:
+    branches: [main]
+    paths-ignore: [version.json]
+permissions:
+  contents: write
+jobs:
+  stamp:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tamponner la version
+        run: |
+          V="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          sed -i "s/^const BUILD=\"[^\"]*\";/const BUILD=\"$V\";/" index.html
+          grep -q "const BUILD=\"$V\"" index.html
+          echo "{\"v\":\"$V\"}" > version.json
+      - name: Publier
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html version.json
+          git commit -m "Version $(jq -r .v version.json) [skip ci]"
+          for i in 1 2 3; do git push && break; git pull --rebase; done
