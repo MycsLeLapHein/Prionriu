@@ -598,28 +598,30 @@ document.addEventListener("visibilitychange",()=>{ if(AU.ctx) document.hidden?AU
 
 // ---------- Quêtes ----------
 // cond : {b:type,n} bâtiments posés · {routes:n} chemins tracés · {pop:n} habitants · {res:clé,n} stock atteint
-// rec : {res:{...} ressources, cap:+plafond de stock, unl:[bâtiments débloqués]} · req : quêtes à avoir récupérées avant
+// rec : {res:{...} ressources, cap:+plafond de stock, unl:[bâtiments débloqués]} · chaîne linéaire : la première quête non récupérée est la seule active
 const DEBUT=["maison","champ_ble"];   // bâtiments disponibles dès le départ (+ chemins)
-const QUETES=[
+const QUETES=[   // chaîne linéaire : une seule quête active à la fois, la suivante apparaît quand la récompense est récupérée
+ {id:"sillons",t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger avant de grandir.",cond:{b:"champ_ble",n:1},rec:{res:{bois:15,ble:10},unl:["scierie"]}},
  {id:"toit",t:"Un toit pour le village",d:"Le château abrite 6 habitants. Bâtis une maison pour en accueillir d'autres.",cond:{b:"maison",n:1},rec:{res:{bois:20,pierre:5}}},
- {id:"sillons",req:["toit"],t:"Les premiers sillons",d:"Pose un champ de blé : le village doit manger.",cond:{b:"champ_ble",n:1},rec:{res:{bois:15},unl:["scierie"]}},
- {id:"chemin",req:["toit"],t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:10,pierre:10}}},
- {id:"scierie",req:["sillons"],t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:25,pierre:10},unl:["carriere"]}},
- {id:"carriere",req:["scierie"],t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:20,pierre:10},unl:["ferme"]}},
- {id:"ferme",req:["carriere"],t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:25,bois:25},unl:["pecheur"]}},
- {id:"peche",req:["ferme"],t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:25},unl:["moulin_eau"]}},
- {id:"moulin",req:["peche"],t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:40,pierre:15},unl:["marche"]}},
- {id:"farine",req:["moulin"],t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:30},unl:["entrepot"]}},
- {id:"marche",req:["farine"],t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:50,bois:30}}},
- {id:"ameliore",req:["marche"],t:"Un bâtiment amélioré",d:"Améliore un bâtiment au niveau 2 (sélectionne-le, bouton Améliorer ; il faut 15 habitants) : il produit 50 % de plus.",cond:{lvb:2},rec:{res:{or:70,bois:40,pierre:20}}},
- {id:"maitre",req:["ameliore"],t:"Maître bâtisseur",d:"Amène un bâtiment au niveau 3 (30 habitants) : production doublée.",cond:{lvb:3},rec:{res:{or:150,pierre:60}}},
- {id:"grenier",req:["marche"],t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:60,pierre:30},cap:200}},
- {id:"village",req:["grenier"],t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons).",cond:{pop:20},rec:{res:{or:100},cap:300,unl:["comptoir"]}},
- {id:"bourg",req:["village"],t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:200},cap:500}},
- {id:"comptoir",req:["village"],t:"Un comptoir pour les caravanes",d:"Bâtis un comptoir : de là partent les caravanes vers Gué-Clair, village de bateliers en aval.",cond:{b:"comptoir",n:1},rec:{res:{or:60,bois:30}}},
- {id:"caravane",req:["comptoir"],t:"La première caravane",d:"Envoie une caravane à Gué-Clair (bouton Commerce) et attends son retour.",cond:{car:1},rec:{res:{or:80,pierre:20}}},
- {id:"amitie",req:["caravane"],t:"Amis de Gué-Clair",d:"Atteins le niveau 2 de relation avec Gué-Clair (3 caravanes) : de nouveaux contrats s'ouvrent.",cond:{niv:2},rec:{res:{or:130},cap:200}},
- {id:"negociant",req:["amitie"],t:"Grand négociant",d:"Mène 10 caravanes à bon port.",cond:{car:10},rec:{res:{or:250},cap:300}}
+ {id:"scierie",t:"Du bois pour bâtir",d:"Pose une scierie à moins de 4 tuiles d'arbres.",cond:{b:"scierie",n:1},rec:{res:{bois:25,pierre:10},unl:["carriere"]}},
+ {id:"champs",t:"De quoi nourrir tout le monde",d:"Pose 3 champs de blé : chaque habitant mange 0,02 blé par seconde.",cond:{b:"champ_ble",n:3},rec:{res:{bois:20,ble:15}}},
+ {id:"chemin",t:"Un chemin de terre",d:"Trace 6 tuiles de chemin : +25 % de production aux bâtiments voisins.",cond:{routes:6},rec:{res:{bois:10,pierre:10}}},
+ {id:"carriere",t:"Pierre et mortier",d:"Pose une carrière à moins de 4 tuiles de rochers.",cond:{b:"carriere",n:1},rec:{res:{or:20,pierre:10},unl:["ferme"]}},
+ {id:"ferme",t:"La ferme",d:"Une ferme, à moins de 3 tuiles d'un champ de blé, produit plus de blé.",cond:{b:"ferme",n:1},rec:{res:{or:25,bois:25},unl:["pecheur"]}},
+ {id:"peche",t:"Poisson du ruisseau",d:"Pose un pêcheur au bord de l'eau : de quoi nourrir et échanger.",cond:{b:"pecheur",n:1},rec:{res:{or:25,bois:20},unl:["moulin_eau"]}},
+ {id:"reserve",t:"Des réserves de blé",d:"Accumule 40 de blé : le moulin en aura besoin.",cond:{res:"ble",n:40},rec:{res:{bois:30,pierre:15}}},
+ {id:"moulin",t:"Le moulin du ruisseau",d:"Pose un moulin à eau sur la berge : il moud le blé en farine.",cond:{b:"moulin_eau",n:1},rec:{res:{or:40,pierre:15,ble:20},unl:["marche"]}},
+ {id:"farine",t:"De la farine",d:"Accumule 20 de farine.",cond:{res:"farine",n:20},rec:{res:{or:30,bois:20},unl:["entrepot"]}},
+ {id:"marche",t:"Le marché",d:"Ouvre un marché pour vendre et acheter.",cond:{b:"marche",n:1},rec:{res:{or:50,bois:30}}},
+ {id:"grenier",t:"Un grenier",d:"Bâtis un entrepôt pour stocker davantage.",cond:{b:"entrepot",n:1},rec:{res:{or:60,pierre:30},cap:200}},
+ {id:"village",t:"Un village qui prospère",d:"Atteins 20 habitants (construis des maisons, et assez de blé pour les nourrir).",cond:{pop:20},rec:{res:{or:100,ble:40},cap:300,unl:["comptoir"]}},
+ {id:"ameliore",t:"Un bâtiment amélioré",d:"Améliore un bâtiment au niveau 2 (sélectionne-le, bouton Améliorer ; il faut 15 habitants) : il produit 50 % de plus.",cond:{lvb:2},rec:{res:{or:70,bois:40,pierre:20}}},
+ {id:"comptoir",t:"Un comptoir pour les caravanes",d:"Bâtis un comptoir : de là partent les caravanes vers Gué-Clair, village de bateliers en aval.",cond:{b:"comptoir",n:1},rec:{res:{or:60,bois:30}}},
+ {id:"caravane",t:"La première caravane",d:"Envoie une caravane à Gué-Clair (bouton Commerce) et attends son retour.",cond:{car:1},rec:{res:{or:80,pierre:20}}},
+ {id:"bourg",t:"Le bourg",d:"Atteins 30 habitants : le village devient un bourg.",cond:{pop:30},rec:{res:{or:200,ble:60},cap:500}},
+ {id:"maitre",t:"Maître bâtisseur",d:"Amène un bâtiment au niveau 3 (30 habitants) : production doublée.",cond:{lvb:3},rec:{res:{or:150,pierre:60}}},
+ {id:"amitie",t:"Amis de Gué-Clair",d:"Atteins le niveau 2 de relation avec Gué-Clair (3 caravanes) : de nouveaux contrats s'ouvrent.",cond:{niv:2},rec:{res:{or:130},cap:200}},
+ {id:"negociant",t:"Grand négociant",d:"Mène 10 caravanes à bon port.",cond:{car:10},rec:{res:{or:250},cap:300}}
 ];
 const QID=Object.fromEntries(QUETES.map(q=>[q.id,q]));
 let qUnl=new Set(), qUnlKey="";
@@ -628,7 +630,8 @@ function debloque(t){
   const k=Object.keys(G.q.claimed).join(","); if(k!==qUnlKey){ qUnlKey=k; qUnl=new Set(); for(const id in G.q.claimed) (QID[id]&&QID[id].rec.unl||[]).forEach(u=>qUnl.add(u)); }
   return qUnl.has(t);
 }
-function qVisible(q){ return !G.q.claimed[q.id]&&(q.req||[]).every(r=>G.q.claimed[r]); }
+function qCourante(){ return QUETES.find(q=>!G.q.claimed[q.id]); }   // une seule quête à la fois
+function qVisible(q){ return qCourante()===q; }
 function qProg(q){ const c=q.cond;
   if(c.b) return [Math.min(compte(c.b),c.n),c.n];
   if(c.routes) return [Math.min(G.q.routes||0,c.routes),c.routes];
