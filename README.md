@@ -47,3 +47,7 @@ Ouvrir `index.html` dans un navigateur. Si les images ne se chargent pas, servir
 - Images et sprites : générés avec Gemini / Nano Banana.
 - Musiques jour/nuit : générées avec Lyria.
 - Les autres sons sont générés par code.
+
+
+## Brume d'exploration
+On démarre autour du château ; le reste est noir. Les cases voisines de la zone révélée sont voilées de brume : clique dessus pour les débloquer (bois + or, de plus en plus cher avec la distance). On ne construit que sur les cases révélées. La zone révélée est sauvegardée.
