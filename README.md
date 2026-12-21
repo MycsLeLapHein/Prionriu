@@ -50,4 +50,4 @@ Ouvrir `index.html` dans un navigateur. Si les images ne se chargent pas, servir
 
 
 ## Brume d'exploration
-On démarre autour du château ; le reste est noir. Les cases voisines de la zone révélée sont voilées de brume : clique dessus pour les débloquer (bois + or, de plus en plus cher avec la distance). On ne construit que sur les cases révélées. La zone révélée est sauvegardée.
+On démarre autour du château ; le reste est noir. Les cases voisines de la zone révélée sont recouvertes d'une fumée en pixel art : clique dessus pour les débloquer (bois + or, de plus en plus cher avec la distance). On ne construit que sur les cases révélées. Au déblocage, la fumée se dissipe en 4 images (`assets/brume/`). La zone révélée est sauvegardée.

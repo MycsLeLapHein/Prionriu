@@ -23,7 +23,7 @@ Effet de jeu : les ressources saisonnières obligent à anticiper (stock de blé
 ### 1b. Améliorer les bâtiments (niveaux) 🛠️ (v1 faite : niveaux 1-3 sur les bâtiments producteurs, maison, entrepôt ; sprites dédiés par niveau à venir)
 Chaque bâtiment peut monter de niveau (ex. 1 à 3 ou 5) contre des ressources : production plus élevée à chaque niveau (ex. +50 % par niveau), nouveau sprite plus grand/soigné, capacité de stockage ou nombre de villageois en hausse. Coût croissant, niveau limité par le rang du royaume (village, bourg, royaume) pour garder la progression. Lien avec les quêtes (« Monter un moulin au niveau 3 »).
 
-### 0. ⭐ PRIORITÉ N°1 : refaire la brume d'exploration en nuages/fumée 🔍
+### 0. ⭐ PRIORITÉ N°1 : brume d'exploration en nuages/fumée ✅ (faite : fumée pixel-art permanente `assets/brume/fumee.png` + dissipation en 4 images `assets/brume/dissipation.png` au déblocage ; idées restantes : variantes par saison, boucle animée)
 **À faire en tout premier (« absolument »)** : l'asset actuel de la brume (PR 69) n'est pas beau. Le remplacer par des nuages/de la fumée permanente sur chaque case à débloquer, qui se dissipe en fumée quand on clique pour la débloquer.
 - Permanent : nuage/fumée épais qui ondule doucement (boucle animée 4-8 images), variantes pour éviter la répétition, bords qui se fondent avec les cases voisines.
 - Au clic : animation de dissipation (la fumée se disperse en volutes, 6-10 images) puis la case apparaît.
